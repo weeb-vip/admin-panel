@@ -1911,3 +1911,81 @@ a.ov-target:hover { background: var(--weeb-surface-hover); color: var(--weeb-acc
   .runlog-line { grid-template-columns: 56px minmax(0, 1fr); padding: 0 12px; }
   .runlog-line > .runlog-level { display: none; }
 }
+
+/* Now scraping: what the workers have in hand, above the work list. Dark like
+   the log, since it is the same live view of the pod. */
+.now-strip {
+  background: var(--weeb-bg);
+  border: 1px solid var(--weeb-border);
+  border-radius: var(--weeb-radius);
+  padding: 10px 12px 12px;
+}
+.now-strip-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--weeb-fg-muted);
+}
+.now-strip-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 6px;
+}
+.now-item {
+  display: block;
+  min-width: 0;
+  text-align: left;
+  padding: 6px 10px;
+  border-radius: var(--weeb-radius-sm);
+  border: 1px solid color-mix(in oklch, var(--weeb-accent) 22%, var(--weeb-border));
+  background: color-mix(in oklch, var(--weeb-accent) 6%, transparent);
+  transition: border-color 0.15s, background 0.15s;
+}
+.now-item:hover { border-color: var(--weeb-accent); background: var(--weeb-surface-hover); }
+.now-item:focus-visible { outline: 2px solid var(--weeb-accent); outline-offset: 2px; }
+.now-item.is-selected {
+  border-color: var(--weeb-accent);
+  background: var(--weeb-accent-tint);
+  box-shadow: inset 3px 0 0 var(--weeb-accent);
+}
+.now-item-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--weeb-fg);
+}
+.now-item-meta {
+  margin-top: 2px;
+  font-family: var(--weeb-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--weeb-fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.now-elapsed {
+  flex: none;
+  font-family: var(--weeb-font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--weeb-accent-text);
+}
+@media (max-width: 640px) {
+  /* A swipeable row on phones rather than a tall stack. */
+  .now-strip-list {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(13.5rem, 80%);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .now-item { scroll-snap-align: start; }
+}

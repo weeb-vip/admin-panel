@@ -134,7 +134,7 @@ export default function RunPage() {
         <>
           <StatStrip summary={s}/>
           <ProgressChart summary={s}/>
-          <WorkTree name={r.name} counts={s.counts} live={stream.live} lines={stream.lines}
+          <WorkTree name={r.name} counts={s.counts} active={active} live={stream.live} lines={stream.lines}
                     selected={selected?.from === 'tree' ? selected.id : null}
                     onSelect={(id) => pick(id)}/>
         </>

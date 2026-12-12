@@ -188,7 +188,10 @@ export interface ItemDetail {
 }
 
 export type StateFilter = 'all' | 'problems' | 'failed' | 'running' | 'queued' | 'done'
-export type ItemSort = 'problems' | 'queue' | 'recent' | 'az'
+// active: running first (latest start first), then retrying, then the most
+// recently finished, then queued in queue order. finished: most recently
+// finished first. slowest: longest duration first.
+export type ItemSort = 'active' | 'problems' | 'finished' | 'slowest' | 'queue' | 'recent' | 'az'
 
 export interface ItemsQuery {
   // 'root' for the top level; leave out for a flat list.
