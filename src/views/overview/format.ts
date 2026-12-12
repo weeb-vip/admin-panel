@@ -7,6 +7,8 @@ export const STATUS_TONE: Record<RunStatus, ChipTone> = {
   pending: 'amber',
   succeeded: 'green',
   failed: 'red',
+  cancelled: 'neutral',
+  unknown: 'neutral',
 }
 
 // "6m 12s", "1h 4m": how long a run took, or has taken so far.
