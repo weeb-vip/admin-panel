@@ -13,7 +13,9 @@ import EmptyState from "../components/EmptyState";
 // import ProtectedAuth from './components/protectedRoute'
 
 export default function App() {
-  const Home = React.lazy(() => import('./index'))
+  const Overview = React.lazy(() => import('./overview'))
+  const LinkToTheTVDB = React.lazy(() => import('./index'))
+  const AuditLog = React.lazy(() => import('./audit'))
   const Search = React.lazy(() => import('./search'))
   const Show = React.lazy(() => import('./show'))
   const SeasonalLinking = React.lazy(() => import('./seasonal-linking'))
@@ -24,7 +26,9 @@ export default function App() {
       <Shell>
         <Suspense fallback={<Loader/>}>
           <Routes>
-            <Route path="/" element={<DefaultLayout><Home/></DefaultLayout>}/>
+            <Route path="/" element={<DefaultLayout><Overview/></DefaultLayout>}/>
+            <Route path="/link" element={<DefaultLayout><LinkToTheTVDB/></DefaultLayout>}/>
+            <Route path="/audit" element={<DefaultLayout><AuditLog/></DefaultLayout>}/>
             <Route path="/search" element={<DefaultLayout><Search/></DefaultLayout>}/>
             <Route path="/seasonal" element={<DefaultLayout><SeasonalLinking/></DefaultLayout>}/>
             <Route path="/scrapes" element={<DefaultLayout><Scrapes/></DefaultLayout>}/>

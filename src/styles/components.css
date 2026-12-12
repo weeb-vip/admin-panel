@@ -1474,3 +1474,327 @@ select.field--sm {
   letter-spacing: 0.02em;
   color: var(--weeb-fg-muted);
 }
+
+/* ═══════════════════════ Admin: live navigation ═════════════════════════ */
+
+/* A sidebar item's live state, at its right edge: "1 running" in the accent
+   with a breathing dot, or the backlog count as a small amber pill. */
+.adm-nav-badge {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.adm-nav-badge--live {
+  color: var(--weeb-accent-text);
+  --chip-color: var(--weeb-accent-text);
+}
+.adm-nav-badge--count {
+  min-width: 22px;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: var(--weeb-radius-full);
+  font-family: var(--weeb-font-mono);
+  font-size: 11px;
+  color: var(--weeb-amber);
+  background: var(--weeb-amber-tint);
+}
+
+/* The top bar's "<run> running" link. */
+.adm-running {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 280px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--weeb-accent-text);
+  text-decoration: none;
+  --chip-color: var(--weeb-accent-text);
+}
+.adm-running:hover { color: var(--weeb-accent-hover); }
+.adm-running:hover .adm-running-text { text-decoration: underline; }
+.adm-running-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  /* The dot alone, still a link with its label for screen readers. */
+  .adm-running-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .adm-running {
+    width: 32px;
+    height: 32px;
+    justify-content: center;
+  }
+}
+
+/* Global search: the autocomplete field with a "/" hint and grouped results. */
+.gsearch-input { padding-right: 40px; }
+.gsearch-input::-webkit-search-cancel-button { display: none; }
+.gsearch-kbd {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 20px;
+  padding: 1px 6px;
+  border: 1px solid var(--weeb-border);
+  border-radius: var(--weeb-radius-sm);
+  font-family: var(--weeb-font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--weeb-fg-muted);
+  pointer-events: none;
+}
+.gsearch-input:focus ~ .gsearch-kbd { display: none; }
+.gsearch-group + .gsearch-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--weeb-border);
+}
+.gsearch-label {
+  padding: 8px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--weeb-fg-muted);
+}
+.gsearch-empty {
+  padding: 6px 8px 10px;
+  font-size: 13px;
+  color: var(--weeb-fg-muted);
+}
+.gsearch-avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+/* ═══════════════════════════ Admin: Overview ════════════════════════════ */
+
+/* The "needs attention" row: four link cards that wrap to two, then one. */
+.ov-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+.ov-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  background: var(--weeb-bg-elevated);
+  border: 1px solid var(--weeb-border);
+  border-radius: var(--weeb-radius-lg);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+a.ov-card:hover {
+  border-color: var(--weeb-accent-edge);
+  background: var(--weeb-surface);
+}
+a.ov-card:focus-visible {
+  outline: 2px solid var(--weeb-accent-text);
+  outline-offset: 2px;
+}
+.ov-card--alert { border-color: var(--weeb-red-edge); }
+.ov-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 12.5px;
+  color: var(--weeb-fg-muted);
+}
+.ov-card-head > .chip { margin-left: auto; }
+.ov-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--weeb-fg);
+  overflow-wrap: anywhere;
+}
+.ov-card-sub {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--weeb-fg-secondary);
+  overflow-wrap: anywhere;
+}
+.ov-card-sub--bad { color: var(--weeb-red); }
+.ov-card-sub--good { color: var(--weeb-green); }
+
+/* Linked vs unlinked: one bar, green for done and amber for the backlog,
+   with a 2px gap between the two. */
+.ov-meter {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: var(--weeb-radius-full);
+  overflow: hidden;
+  background: var(--weeb-surface-hover);
+}
+.ov-meter > span { display: block; height: 100%; }
+.ov-meter-done { background: var(--weeb-green); }
+.ov-meter-todo { background: var(--weeb-amber); }
+
+/* Two columns: the wide one (scrapes, catalogue) and the side one (sign-ups,
+   activity). They stack under 1100px. */
+.ov-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .ov-columns { grid-template-columns: minmax(0, 1fr); }
+}
+.ov-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Catalogue counts: four stats split by hairlines. */
+.ov-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px 0;
+}
+.ov-stat {
+  padding: 2px 16px;
+  border-left: 1px solid var(--weeb-border);
+  min-width: 0;
+}
+.ov-stat-label {
+  font-size: 12.5px;
+  color: var(--weeb-fg-muted);
+}
+.ov-stat .stat-value { margin: 4px 0 2px; }
+.ov-stat-sub {
+  font-size: 12px;
+  color: var(--weeb-fg-secondary);
+}
+.ov-stat-sub--up { color: var(--weeb-green); }
+
+/* Sign-ups per day: seven bars on a shared baseline, value above, day below. */
+.ov-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 132px;
+}
+.ov-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+.ov-bar-value {
+  font-family: var(--weeb-font-mono);
+  font-size: 11.5px;
+  color: var(--weeb-fg-secondary);
+}
+.ov-bar-fill {
+  width: 100%;
+  max-width: 28px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--weeb-accent);
+}
+.ov-bar-fill.is-zero { background: var(--weeb-border); }
+/* Today is still filling up. */
+.ov-bar-fill.is-partial {
+  background: color-mix(in oklch, var(--weeb-accent) 45%, transparent);
+}
+.ov-bar-day {
+  font-size: 11.5px;
+  color: var(--weeb-fg-muted);
+}
+.ov-bar.is-today .ov-bar-day {
+  color: var(--weeb-fg-secondary);
+  font-weight: 600;
+}
+
+/* Admin activity: time, then who did what to whom. */
+.ov-activity {
+  list-style: none;
+  margin: 0;
+  padding: 0 20px 6px;
+}
+.ov-activity li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--weeb-border);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ov-activity li:first-child { border-top: none; }
+.ov-activity time {
+  font-family: var(--weeb-font-mono);
+  font-size: 12px;
+  color: var(--weeb-fg-muted);
+  padding-top: 1px;
+}
+.ov-who { font-weight: 600; color: var(--weeb-fg); }
+.ov-what { color: var(--weeb-fg-secondary); }
+.ov-target {
+  font-family: var(--weeb-font-mono);
+  font-size: 12px;
+  padding: 0 5px;
+  border-radius: var(--weeb-radius-sm);
+  background: var(--weeb-surface);
+  color: var(--weeb-fg);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.ov-target:hover { background: var(--weeb-surface-hover); color: var(--weeb-accent-text); }
+.ov-note {
+  font-size: 12.5px;
+  color: var(--weeb-fg-muted);
+}
+@media (max-width: 800px) {
+  /* No hardware keyboard to press "/" on, usually; give the field the room. */
+  .gsearch-kbd { display: none; }
+  .gsearch-input { padding-right: 16px; }
+}
+.ov-card-sub--bad {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 800px) {
+  /* The field is squeezed between the menu and account buttons; let the
+     results use the screen's width. */
+  .gsearch .ac-panel {
+    position: fixed;
+    top: calc(var(--weeb-nav-height) + 4px);
+    left: 12px;
+    right: 12px;
+  }
+}

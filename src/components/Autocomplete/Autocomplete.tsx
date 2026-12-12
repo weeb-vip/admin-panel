@@ -1,17 +1,11 @@
 import React from "react";
-import algoliasearch from "algoliasearch/lite";
 import {createAutocomplete} from '@algolia/autocomplete-core';
 import {getAlgoliaResults} from '@algolia/autocomplete-preset-algolia';
 import {faSearch} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {useNavigate} from "react-router-dom";
 import {format, isValid} from "date-fns";
-
-
-const searchClient = algoliasearch(
-  'A2HF2P5C6X',
-  '45216ed5ac3f9e0a478d3c354d353d58'
-);
+import {searchClient} from "../../services/algolia";
 
 export function Autocomplete({selectedFunction, placeholder = 'Search anime'}: { selectedFunction: (item: any) => void, placeholder?: string }) {
   const navigate = useNavigate();
