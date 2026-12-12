@@ -50,11 +50,11 @@ export default function RunsTable({runs, selected, onSelect}: Props) {
     <table className="data-table">
       <thead>
       <tr>
-        <th>Status</th>
-        <th>Scrape</th>
-        <th>Started</th>
-        <th>Took</th>
-        <th>By</th>
+        <th className="hidden sm:table-cell">Status</th>
+        <th className="w-full sm:min-w-[12rem]">Scrape</th>
+        <th className="hidden xl:table-cell">Started</th>
+        <th className="hidden xl:table-cell">Took</th>
+        <th className="hidden xl:table-cell">By</th>
         <th><span className="sr-only">Actions</span></th>
       </tr>
       </thead>
@@ -65,23 +65,39 @@ export default function RunsTable({runs, selected, onSelect}: Props) {
           <tr key={run.name}
               className={`is-clickable align-top ${selected === run.name ? 'is-selected' : ''}`}
               onClick={() => onSelect(run.name)}>
-            <td>
+            <td className="hidden sm:table-cell">
               <Chip size="sm" tone={STATUS_TONE[run.status]} dot live={run.status === 'running'}>
                 {run.status}
               </Chip>
-              {run.reason && <div className="text-xs text-weeb-fg-muted mt-1 max-w-[12rem] break-words">{run.reason}</div>}
+              {run.reason && <div className="text-xs text-weeb-fg-muted mt-1 max-w-[10rem] break-words">{run.reason}</div>}
             </td>
-            <td>
-              <div className="font-medium">{run.summary}</div>
-              <div className="num text-weeb-fg-muted !text-[11px] truncate max-w-md mt-0.5" title={run.command?.join(' ')}>
+            {/* max-w-0 lets this column take the leftover width and no more, so
+                long summaries and commands truncate instead of widening the table. */}
+            <td className="max-w-0">
+              {/* On phones the status column is folded into this cell. */}
+              <div className="sm:hidden mb-1">
+                <Chip size="sm" tone={STATUS_TONE[run.status]} dot live={run.status === 'running'}>
+                  {run.status}
+                </Chip>
+              </div>
+              <div className="font-medium truncate" title={run.summary}>{run.summary}</div>
+              <div className="num text-weeb-fg-muted !text-[11px] truncate mt-0.5" title={run.command?.join(' ')}>
                 {run.command?.join(' ')}
               </div>
+              {/* Under 1280px the started / took / by columns fold into one line here. */}
+              <div className="xl:hidden num text-weeb-fg-muted !text-[11px] truncate mt-0.5"
+                   title={new Date(run.createdAt).toLocaleString()}>
+                {formatDistanceToNowStrict(new Date(run.createdAt), {addSuffix: true})}
+                {' · '}{duration(run, now)}
+                {' · '}{run.scheduled ? 'schedule' : run.triggeredBy}
+              </div>
+              {run.reason && <div className="sm:hidden text-xs text-weeb-fg-muted mt-1 whitespace-normal">{run.reason}</div>}
             </td>
-            <td className="num text-weeb-fg-secondary whitespace-nowrap" title={new Date(run.createdAt).toLocaleString()}>
+            <td className="hidden xl:table-cell num text-weeb-fg-secondary whitespace-nowrap" title={new Date(run.createdAt).toLocaleString()}>
               {formatDistanceToNowStrict(new Date(run.createdAt), {addSuffix: true})}
             </td>
-            <td className="num text-weeb-fg-secondary whitespace-nowrap">{duration(run, now)}</td>
-            <td className="text-weeb-fg-secondary">{run.scheduled ? 'schedule' : run.triggeredBy}</td>
+            <td className="hidden xl:table-cell num text-weeb-fg-secondary whitespace-nowrap">{duration(run, now)}</td>
+            <td className="hidden xl:table-cell text-weeb-fg-secondary whitespace-nowrap">{run.scheduled ? 'schedule' : run.triggeredBy}</td>
             <td className="whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
               <button className="link text-xs mr-3"
                       onClick={() => onSelect(run.name)}>Logs

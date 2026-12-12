@@ -24,7 +24,7 @@ export default function Scrapes() {
     <div className="space-y-6">
       <PageHeader title="Scrapes" description="Start a scrape of MyAnimeList or TheTVDB and follow its logs."/>
 
-      <div className="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[24rem_minmax(0,1fr)] items-start">
+      <div className="grid gap-6 grid-cols-[minmax(0,1fr)] 2xl:grid-cols-[24rem_minmax(0,1fr)] items-start">
         <TriggerForm onStarted={(run: ScrapeRun) => {
           refresh()
           setSelected(run.name)

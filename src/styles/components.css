@@ -615,7 +615,22 @@ button.chip:disabled {
 
 .adm-shell {
   --adm-sidebar-width: 240px;
+  position: relative;
   min-height: 100vh;
+}
+/* The sidebar's column runs the full height of the page, however long it is:
+   the shell paints the column's ground and edge, and the fixed sidebar keeps
+   its links in view on top of it. */
+.adm-shell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--adm-sidebar-width);
+  background: var(--weeb-bg-elevated);
+  border-right: 1px solid var(--weeb-border);
+  pointer-events: none;
 }
 .adm-sidebar {
   position: fixed;
@@ -810,6 +825,9 @@ button.chip:disabled {
 }
 
 @media (max-width: 800px) {
+  .adm-shell::before {
+    display: none;
+  }
   .adm-main {
     margin-left: 0;
   }
