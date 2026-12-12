@@ -6,7 +6,7 @@ const BASE = '/api/scrapes'
 export type ScrapeKind = 'seasonal' | 'year' | 'anime' | 'manga' | 'collect' | 'cronjob'
 export type ScrapeScope = 'all' | 'new' | 'titles'
 export type DataType = 'main' | 'characters' | 'episodes'
-export type RunStatus = 'pending' | 'running' | 'succeeded' | 'failed'
+export type RunStatus = 'pending' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'unknown'
 
 export interface TriggerRequest {
   kind: ScrapeKind
@@ -36,6 +36,187 @@ export interface ScrapeRun {
   finishedAt?: string
   pod?: string
   command?: string[]
+  // Item counts, when the scraper reported progress for this run.
+  progress?: RunProgress
+  // The Job is gone (48h after it finished); this is what was recorded.
+  archived?: boolean
+}
+
+// What the run's items say about it -- e.g. a Job that "succeeded" with
+// items that failed every attempt.
+export type RunOutcome = 'succeeded' | 'succeeded_with_failures' | 'failed' | 'cancelled'
+
+export interface RunProgress {
+  known: number
+  done: number
+  partial: number
+  failed: number
+  running: number
+  retrying: number
+  queued: number
+  outcome?: RunOutcome
+  outcomeText?: string
+}
+
+// ── Per-item progress (scraper-api folds the scraper's NATS events) ──────────
+
+export type ItemKind =
+  'season' | 'listing' | 'anime' | 'manga' | 'cast' | 'manga_cast' | 'episodes' | 'character' | 'person' | 'page'
+export type ItemState = 'queued' | 'running' | 'retrying' | 'ok' | 'partial' | 'failed'
+export type ErrorClass = 'timeout' | 'parse' | 'session' | 'database' | 'other'
+
+export interface Counts {
+  queued: number
+  running: number
+  retrying: number
+  ok: number
+  partial: number
+  failed: number
+  // Every item queued so far: a floor on the run's size while it grows.
+  known: number
+  // ok + partial + failed: will not run again.
+  finished: number
+  // ok + partial.
+  done: number
+}
+
+export interface KindCounts extends Counts {
+  kind: ItemKind
+}
+
+export interface SeriesPoint {
+  t: string
+  known: number
+  finished: number
+  failed: number
+}
+
+export interface Eta {
+  state: 'finished' | 'not_yet' | 'estimate' | 'unknown'
+  seconds?: number
+  growing: boolean
+  note: string
+}
+
+export interface RunSummary {
+  run: string
+  hasEvents: boolean
+  live: boolean
+  startedAt?: string
+  lastEventAt?: string
+  endedAt?: string
+  workers: number
+  counts: Counts
+  byKind: KindCounts[]
+  series: SeriesPoint[]
+  stepSeconds: number
+  // The last two minutes: items queued and finished in it.
+  window: { seconds: number, queued: number, finished: number }
+  throughputPerMin: number
+  eta: Eta
+  deduped: number
+  lastSeq: number
+}
+
+export interface Below {
+  total: number
+  ok: number
+  partial: number
+  failed: number
+  running: number
+  retrying: number
+  queued: number
+  finished: number
+  // Descendants that match the active filter.
+  matching: number
+}
+
+export interface Attempt {
+  n: number
+  worker: number
+  startedAt?: string
+  ms: number
+  outcome: 'running' | 'ok' | 'partial' | 'error'
+  error?: string
+  errorClass?: ErrorClass
+  warnings?: string[]
+}
+
+export interface ScrapeItem {
+  id: string
+  kind: ItemKind
+  parent: string | null
+  depth: number
+  label: string
+  url: string
+  state: ItemState
+  attempt: number
+  maxAttempts: number
+  worker?: number
+  queuedAt: string
+  startedAt?: string
+  finishedAt?: string
+  durationMs: number
+  error?: string
+  errorClass?: ErrorClass
+  warnings?: string[]
+  // 1-based place in the FIFO queue, for queued and retrying items.
+  queuePosition?: number
+  children: number
+  // Everything queued below this item (not counting it).
+  below?: Below
+  // Set when a filter is on: whether this item matches, or is listed for
+  // what matches below it.
+  matches?: boolean
+  retryable: boolean
+  attempts?: Attempt[]
+  lastSeq: number
+}
+
+export interface ItemsPage {
+  items: ScrapeItem[]
+  total: number
+  nextCursor?: string
+  filtered: boolean
+}
+
+export interface ItemDetail {
+  item: ScrapeItem
+  // From the top of the tree down to the item's parent.
+  path: ScrapeItem[]
+  childrenByKind: Record<string, number>
+}
+
+export type StateFilter = 'all' | 'problems' | 'failed' | 'running' | 'queued' | 'done'
+export type ItemSort = 'problems' | 'queue' | 'recent' | 'az'
+
+export interface ItemsQuery {
+  // 'root' for the top level; leave out for a flat list.
+  parent?: string
+  state?: StateFilter
+  kind?: ItemKind
+  q?: string
+  sort?: ItemSort
+  cursor?: string
+  limit?: number
+}
+
+export interface ProgressChanges {
+  lastSeq: number
+  counts: Counts
+  items: ScrapeItem[]
+  more: boolean
+  ended: boolean
+}
+
+export interface RetryPlan {
+  failed: number
+  retrying: number
+  byKind: Record<string, number>
+  skipped: { id: string, kind: ItemKind, label: string, reason: string }[] | null
+  remaining: number
+  mode: 'titles' | 'items' | ''
+  description: string
 }
 
 export class ScrapeApiError extends Error {
@@ -69,11 +250,40 @@ export const triggerScrape = (req: TriggerRequest): Promise<ScrapeRun> =>
 export const cancelRun = (name: string): Promise<void> =>
   call<void>(`/${encodeURIComponent(name)}`, {method: 'DELETE'})
 
+const runPath = (name: string) => `/${encodeURIComponent(name)}`
+
+export const getRun = (name: string): Promise<ScrapeRun> => call<ScrapeRun>(runPath(name))
+
+export const getSummary = (name: string): Promise<RunSummary> =>
+  call<RunSummary>(`${runPath(name)}/summary`)
+
+export const listItems = (name: string, query: ItemsQuery): Promise<ItemsPage> => {
+  const params = new URLSearchParams()
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== '' && v !== null) params.set(k, String(v))
+  }
+  return call<ItemsPage>(`${runPath(name)}/items?${params}`)
+}
+
+export const getItem = (name: string, id: string): Promise<ItemDetail> =>
+  call<ItemDetail>(`${runPath(name)}/items/${encodeURIComponent(id)}`)
+
+export interface RetryOptions {
+  ids?: string[]
+  dryRun?: boolean
+  force?: boolean
+}
+
+export const retryRun = (name: string, opts: RetryOptions): Promise<{ plan: RetryPlan, run?: ScrapeRun }> =>
+  call(`${runPath(name)}/retry`, {method: 'POST', body: JSON.stringify(opts)})
+
 export interface LogHandlers {
   onLine: (line: string) => void
   onStatus: (status: string) => void
   onEnd: (run: ScrapeRun) => void
   onError: (message: string) => void
+  // Items that changed, every couple of seconds while the run is live.
+  onProgress?: (changes: ProgressChanges) => void
 }
 
 // Follows a run's logs. Returns a function that stops following.
@@ -82,6 +292,7 @@ export function followLogs(name: string, handlers: LogHandlers, tail = 1000): ()
   let ended = false
   source.addEventListener('log', (e) => handlers.onLine((e as MessageEvent).data))
   source.addEventListener('status', (e) => handlers.onStatus((e as MessageEvent).data))
+  source.addEventListener('progress', (e) => handlers.onProgress?.(JSON.parse((e as MessageEvent).data)))
   source.addEventListener('end', (e) => {
     ended = true
     source.close()

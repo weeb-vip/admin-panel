@@ -1798,3 +1798,116 @@ a.ov-target:hover { background: var(--weeb-surface-hover); color: var(--weeb-acc
     right: 12px;
   }
 }
+
+/* ═══════════════════════════ Scrape run page ════════════════════════════ */
+/* A segmented bar: what is done, partial, failed, running, retrying, out of a
+   track that stands for everything known. Segments keep a 2px gap so two
+   neighbours never read as one. */
+
+.seg-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: var(--weeb-radius-full);
+  background: var(--weeb-surface);
+  overflow: hidden;
+}
+.seg-bar--thin { height: 6px; }
+.seg-bar > span { min-width: 3px; height: 100%; }
+.seg-bar > span:first-child { border-radius: var(--weeb-radius-full) 0 0 var(--weeb-radius-full); }
+.seg--ok { background: var(--weeb-green); }
+/* Partial is done too, so the same green, hatched: told apart without colour. */
+.seg--partial {
+  background: repeating-linear-gradient(135deg, var(--weeb-green) 0 3px, color-mix(in oklch, var(--weeb-green) 45%, transparent) 3px 6px);
+}
+.seg--failed { background: var(--weeb-red); }
+.seg--running { background: var(--weeb-accent-hover); }
+.seg--retrying { background: var(--weeb-amber); }
+
+.seg-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  vertical-align: -1px;
+  margin-right: 5px;
+}
+.seg-key--queued { background: var(--weeb-surface); box-shadow: inset 0 0 0 1px var(--weeb-border); }
+
+.stat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: flex-start;
+}
+.stat-value {
+  font-family: var(--weeb-font);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--weeb-fg);
+}
+.stat-label {
+  max-width: 17rem;
+  font-size: 12px;
+  color: var(--weeb-fg-muted);
+  margin-top: 2px;
+}
+.stat-divider {
+  align-self: stretch;
+  width: 1px;
+  background: var(--weeb-border);
+}
+
+/* The work tree. */
+.tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: var(--weeb-radius-sm);
+  border: 1px solid var(--weeb-border);
+  color: var(--weeb-fg-secondary);
+  background: var(--weeb-surface);
+}
+.tree-toggle:hover { border-color: var(--weeb-accent); color: var(--weeb-fg); }
+.tree-toggle:focus-visible { outline: 2px solid var(--weeb-accent); outline-offset: 2px; }
+.tree-top > td { background: color-mix(in oklch, var(--weeb-surface) 45%, transparent); }
+.tree-detail > td { background: var(--weeb-bg); }
+
+/* The pod log: a terminal, darker than the panel it sits in. */
+.runlog {
+  background: var(--weeb-bg);
+  font-family: var(--weeb-font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.runlog-line {
+  display: grid;
+  grid-template-columns: 64px 46px minmax(0, 1fr);
+  gap: 10px;
+  padding: 0 20px;
+}
+.runlog-line:hover { background: color-mix(in oklch, var(--weeb-surface) 50%, transparent); }
+.runlog-line > :nth-child(3) { white-space: pre-wrap; overflow-wrap: anywhere; }
+.runlog-time { color: var(--weeb-fg-muted); }
+.runlog--error { color: oklch(78% 0.13 25); }
+.runlog--warn { color: oklch(84% 0.13 85); }
+.runlog--info { color: var(--weeb-fg); }
+.runlog--debug { color: var(--weeb-fg-muted); }
+.runlog--other { color: var(--weeb-fg-secondary); }
+.runlog-item {
+  color: var(--weeb-accent-text);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.runlog-cursor { animation: runlog-blink 1.1s steps(2, start) infinite; }
+@keyframes runlog-blink { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .runlog-cursor { animation: none; } }
+@media (max-width: 640px) {
+  .runlog-line { grid-template-columns: 56px minmax(0, 1fr); padding: 0 12px; }
+  .runlog-line > .runlog-level { display: none; }
+}
