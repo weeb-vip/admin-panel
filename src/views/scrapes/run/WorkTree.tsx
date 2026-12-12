@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react'
+import {useSearchParams} from 'react-router-dom'
 import {useInfiniteQuery} from '@tanstack/react-query'
 import {faListCheck} from '@fortawesome/free-solid-svg-icons'
 import {
@@ -9,6 +10,7 @@ import EmptyState from '../../../components/EmptyState'
 import Loader from '../../../components/Loader'
 import SegBar from './SegBar'
 import ItemDetail from './ItemDetail'
+import NowScraping from './NowScraping'
 import {duration, humanError, humanWarning, itemTitle, kindLabel, n, STATE_LABEL, STATE_TONE} from './format'
 import {LogLine} from './logLines'
 
@@ -22,11 +24,16 @@ const FILTERS: { id: StateFilter, label: string, count?: (c: Counts) => number }
 ]
 
 const SORTS: { id: ItemSort, label: string }[] = [
+  {id: 'active', label: 'Active first'},
   {id: 'problems', label: 'Problems first'},
+  {id: 'finished', label: 'Recently finished'},
+  {id: 'slowest', label: 'Slowest'},
   {id: 'queue', label: 'Queue order'},
   {id: 'recent', label: 'Newest queued'},
   {id: 'az', label: 'A to Z'},
 ]
+const DEFAULT_SORT: ItemSort = 'active'
+const isSort = (v: string | null): v is ItemSort => SORTS.some((s) => s.id === v)
 
 // How many rows a level shows before "Show N more".
 const pageSize = (depth: number) => (depth === 0 ? 50 : depth === 1 ? 20 : 12)
@@ -43,6 +50,8 @@ interface TreeState {
   collapsed: boolean
   toggle: (id: string, open: boolean) => void
   selected: string | null
+  // The selection was made in the Now scraping strip, which shows its detail.
+  selectedInStrip: boolean
   onSelect: (id: string | null) => void
   live: boolean
   lines: LogLine[]
@@ -154,7 +163,7 @@ function Row({it, depth, t, onlyRoot}: { it: ScrapeItem, depth: number, t: TreeS
         </td>
         <td className="num text-weeb-fg-secondary whitespace-nowrap max-md:hidden">{timeCell(it, Date.now())}</td>
       </tr>
-      {selected && (
+      {selected && !t.selectedInStrip && (
         <tr className="tree-detail">
           <td colSpan={5} className="!p-0">
             <ItemDetail name={t.name} id={it.id} lines={t.lines} live={t.live} onClose={() => t.onSelect(null)}/>
@@ -216,17 +225,29 @@ function Level({parent, depth, t}: { parent: string, depth: number, t: TreeState
 interface Props {
   name: string
   counts?: Counts
+  // The run is still going.
+  active: boolean
   live: boolean
   lines: LogLine[]
   selected: string | null
   onSelect: (id: string | null) => void
 }
 
-export default function WorkTree({name, counts, live, lines, selected, onSelect}: Props) {
+export default function WorkTree({name, counts, active, live, lines, selected, onSelect}: Props) {
   const [state, setState] = useState<StateFilter>('all')
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
-  const [sort, setSort] = useState<ItemSort>('problems')
+  // The sort lives in the URL so a reload or a shared link keeps it.
+  const [params, setParams] = useSearchParams()
+  const sortParam = params.get('sort')
+  const sort: ItemSort = isSort(sortParam) ? sortParam : DEFAULT_SORT
+  const setSort = (v: ItemSort) => setParams((prev) => {
+    const next = new URLSearchParams(prev)
+    if (v === DEFAULT_SORT) next.delete('sort')
+    else next.set('sort', v)
+    return next
+  }, {replace: true})
+  const [stripPick, setStripPick] = useState<string | null>(null)
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [openProblems, setOpenProblems] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -237,8 +258,13 @@ export default function WorkTree({name, counts, live, lines, selected, onSelect}
   }, [search])
 
   const filtered = state !== 'all' || q !== ''
+  const selectedInStrip = selected !== null && selected === stripPick
+  const select = (id: string | null) => {
+    setStripPick(null)
+    onSelect(id)
+  }
   const t: TreeState = {
-    name, state, q, sort, filtered, open, openProblems, collapsed, selected, onSelect, live, lines,
+    name, state, q, sort, filtered, open, openProblems, collapsed, selected, selectedInStrip, onSelect: select, live, lines,
     toggle: (id, o) => setOpen((prev) => ({...prev, [id]: o})),
   }
 
@@ -249,6 +275,16 @@ export default function WorkTree({name, counts, live, lines, selected, onSelect}
         <span className="text-xs text-weeb-fg-muted">Each row is one page the scraper loads, under the page that queued it. The bar is everything queued below it, so it grows as the run finds more.</span>
       </div>
       <div className="panel-body !pb-3 flex flex-wrap items-center gap-2">
+        <NowScraping name={name} live={live} active={active} selected={selected}
+                     onSelect={(id) => {
+                       setStripPick(id)
+                       onSelect(id)
+                     }}/>
+        {selectedInStrip && (
+          <div className="inset w-full overflow-hidden !bg-weeb-bg">
+            <ItemDetail name={name} id={selected!} lines={lines} live={live} onClose={() => select(null)}/>
+          </div>
+        )}
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
           {FILTERS.map((f) => (
             <Chip key={f.id} size="sm" selected={state === f.id} ariaPressed={state === f.id}
