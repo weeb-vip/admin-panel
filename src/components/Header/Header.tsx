@@ -47,6 +47,9 @@ function Header() {
           <Link to={"/scrapes"} className="text-blue-600 hover:text-blue-800 font-medium">
             Scrapes
           </Link>
+          <Link to={"/users"} className="text-blue-600 hover:text-blue-800 font-medium">
+            Users
+          </Link>
         </div>
         <div className="flex flex-row items-center space-x-4">
 
