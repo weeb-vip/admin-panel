@@ -1,18 +1,32 @@
 import React, {useState} from 'react'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {differenceInSeconds, formatDistanceToNowStrict} from 'date-fns'
-import {cancelRun, RunStatus, ScrapeRun} from '../../services/api/scrapes'
+import {cancelRun, ScrapeRun} from '../../services/api/scrapes'
 import {faCloudArrowDown} from '@fortawesome/free-solid-svg-icons'
-import Chip, {ChipTone} from '../../components/Chip'
+import Chip from '../../components/Chip'
 import EmptyState from '../../components/EmptyState'
+import SegBar from './run/SegBar'
+import {runStatusText} from './run/format'
 
-// Running is the thing happening now, so it takes the accent and a live dot;
-// green and red keep their site meanings of done and failed.
-const STATUS_TONE: Record<RunStatus, ChipTone> = {
-  pending: 'neutral',
-  running: 'accent',
-  succeeded: 'green',
-  failed: 'red',
+// Item progress under a run's summary: a bar of what finished out of what is
+// known, and how many failed.
+function ProgressLine({run}: { run: ScrapeRun }) {
+  const p = run.progress
+  if (!p || p.known === 0) return null
+  const finished = p.done + p.failed
+  return (
+    <div className="flex items-center gap-2 mt-1.5 max-w-[26rem]">
+      <div className="flex-1">
+        <SegBar thin total={p.known}
+                seg={{ok: p.done - p.partial, partial: p.partial, failed: p.failed, running: p.running, retrying: p.retrying}}
+                label={`${finished} of ${p.known} items finished`}/>
+      </div>
+      <span className="num !text-[11px] text-weeb-fg-muted whitespace-nowrap">
+        {finished.toLocaleString()} / {p.known.toLocaleString()}
+      </span>
+      {p.failed > 0 && <span className="text-[11px] text-weeb-red whitespace-nowrap">{p.failed.toLocaleString()} failed</span>}
+    </div>
+  )
 }
 
 function duration(run: ScrapeRun, now: Date): string {
@@ -25,11 +39,10 @@ function duration(run: ScrapeRun, now: Date): string {
 
 interface Props {
   runs: ScrapeRun[]
-  selected: string | null
   onSelect: (name: string) => void
 }
 
-export default function RunsTable({runs, selected, onSelect}: Props) {
+export default function RunsTable({runs, onSelect}: Props) {
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState<string | null>(null)
   const cancel = useMutation({
@@ -63,11 +76,11 @@ export default function RunsTable({runs, selected, onSelect}: Props) {
         const active = run.status === 'pending' || run.status === 'running'
         return (
           <tr key={run.name}
-              className={`is-clickable align-top ${selected === run.name ? 'is-selected' : ''}`}
+              className="is-clickable align-top"
               onClick={() => onSelect(run.name)}>
             <td className="hidden sm:table-cell">
-              <Chip size="sm" tone={STATUS_TONE[run.status]} dot live={run.status === 'running'}>
-                {run.status}
+              <Chip size="sm" tone={runStatusText(run).tone} dot live={run.status === 'running'}>
+                {runStatusText(run).text}
               </Chip>
               {run.reason && <div className="text-xs text-weeb-fg-muted mt-1 max-w-[10rem] break-words">{run.reason}</div>}
             </td>
@@ -76,11 +89,12 @@ export default function RunsTable({runs, selected, onSelect}: Props) {
             <td className="max-w-0">
               {/* On phones the status column is folded into this cell. */}
               <div className="sm:hidden mb-1">
-                <Chip size="sm" tone={STATUS_TONE[run.status]} dot live={run.status === 'running'}>
-                  {run.status}
+                <Chip size="sm" tone={runStatusText(run).tone} dot live={run.status === 'running'}>
+                  {runStatusText(run).text}
                 </Chip>
               </div>
               <div className="font-medium truncate" title={run.summary}>{run.summary}</div>
+              <ProgressLine run={run}/>
               <div className="num text-weeb-fg-muted !text-[11px] truncate mt-0.5" title={run.command?.join(' ')}>
                 {run.command?.join(' ')}
               </div>
@@ -100,7 +114,7 @@ export default function RunsTable({runs, selected, onSelect}: Props) {
             <td className="hidden xl:table-cell text-weeb-fg-secondary whitespace-nowrap">{run.scheduled ? 'schedule' : run.triggeredBy}</td>
             <td className="whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
               <button className="link text-xs mr-3"
-                      onClick={() => onSelect(run.name)}>Logs
+                      onClick={() => onSelect(run.name)}>Open
               </button>
               {active && (confirming === run.name ? (
                 <>
