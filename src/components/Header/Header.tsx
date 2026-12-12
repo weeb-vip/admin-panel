@@ -44,6 +44,9 @@ function Header() {
           <Link to={"/seasonal"} className="text-blue-600 hover:text-blue-800 font-medium">
             Seasonal Linking
           </Link>
+          <Link to={"/scrapes"} className="text-blue-600 hover:text-blue-800 font-medium">
+            Scrapes
+          </Link>
         </div>
         <div className="flex flex-row items-center space-x-4">
 

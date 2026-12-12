@@ -33,6 +33,12 @@ export default defineConfig({
     server: {
         port: 4321,
         proxy: {
+            // scraper-api run locally (SCRAPE_TRIGGERS_ENABLED=true go run
+            // cmd/main.go serve); in the cluster oauth2-proxy routes this.
+            "/api/scrapes": {
+                target: process.env.SCRAPER_API_URL || "http://localhost:3000",
+                changeOrigin: true,
+            },
             "/config.json": {
                 target: "http://localhost:4321",
                 changeOrigin: true,
