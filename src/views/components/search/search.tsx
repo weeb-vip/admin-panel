@@ -2,6 +2,8 @@ import {useState} from "react";
 import useDebounce from "../../../components/Search/useDebounce";
 import {useQuery} from "@tanstack/react-query";
 import {Combobox, ComboboxInput, ComboboxOptions} from "@headlessui/react";
+import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import {faSearch} from "@fortawesome/free-solid-svg-icons";
 
 function Search<T>({searchFunction, mapFunction, selectFunction}: { selectFunction: any, searchFunction: any, mapFunction: any}) {
   const [query, setQuery] = useState<string>('')
@@ -23,13 +25,22 @@ function Search<T>({searchFunction, mapFunction, selectFunction}: { selectFuncti
   return (
     <div className={"flex flex-col w-full"}>
         <Combobox value={selected} onChange={onSelected}>
-          <ComboboxInput
-            aria-label="Assignee"
-            className="rounded-full w-64 py-2 px-3 pl-10 text-sm leading-5 text-gray-900 outline-none border border-gray-200 focus:border-gray-400 active:border-gray-400"
-            displayValue={(value: any) => value?.title}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <ComboboxOptions anchor="bottom" className="border empty:invisible max-h-60 overflow-y-auto bg-white shadow-lg rounded-md z-[200] absolute">
+          <div className="ac-wrap">
+            <FontAwesomeIcon icon={faSearch} className="ac-search-icon" aria-hidden="true"/>
+            <ComboboxInput
+              aria-label="Search TheTVDB"
+              placeholder="Search TheTVDB by title"
+              className="ac-input"
+              displayValue={(value: any) => value?.title}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {isLoading && Boolean(query) && (
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-weeb-accent-text">
+                <span className="btn-spinner" style={{width: 14, height: 14}} aria-hidden="true"/>
+              </span>
+            )}
+          </div>
+          <ComboboxOptions anchor={{to: 'bottom start', gap: 6}} className="combo-options weeb-floating">
             {mapFunction(data)}
           </ComboboxOptions>
         </Combobox>

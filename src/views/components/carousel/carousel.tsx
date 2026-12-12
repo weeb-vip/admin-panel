@@ -29,9 +29,10 @@ function Carousel({data}: {data: CarouselData[]}) {
 
       {/* button to scroll left */}
       <Button
-        className={'flex-none w-12 h-12'}
+        className={'flex-none'}
+        size="icon"
         color={ButtonColor.transparent}
-        label={""}
+        label={"Previous"}
         onClick={() => {
 
           containerRef.current?.scrollBy({
@@ -42,7 +43,7 @@ function Carousel({data}: {data: CarouselData[]}) {
 
         }}
         showLabel={false}
-        icon={<FontAwesomeIcon size="1x" color="#333" icon={faChevronCircleLeft} className={"w-6 h-6"}/>}
+        icon={<FontAwesomeIcon icon={faChevronCircleLeft} className={"w-5 h-5"}/>}
       />
       <div
         className={'w-full flex flex-row space-x-4 m-auto cursor-pointer overflow-x-scroll overflow-y-visible py-4'}
@@ -72,7 +73,8 @@ function Carousel({data}: {data: CarouselData[]}) {
       {/* button to scroll right */}
 
       <Button
-        className={'flex-none w-12 h-12'}
+        className={'flex-none'}
+        size="icon"
         color={ButtonColor.transparent}
         onClick={() => {
           // use react ref to scroll to the right
@@ -84,7 +86,7 @@ function Carousel({data}: {data: CarouselData[]}) {
           })
         }}
         label={"Next"}
-        icon={<FontAwesomeIcon size="1x" color="#333" icon={faChevronCircleRight} className={"w-6 h-6"}/>}
+        icon={<FontAwesomeIcon icon={faChevronCircleRight} className={"w-5 h-5"}/>}
       />
 
     </div>

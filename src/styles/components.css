@@ -1,0 +1,1476 @@
+/*
+ * Component recipes.
+ *
+ * The first half is ported from the scoped <style> blocks of weeb-frontend's
+ * Svelte primitives (origin/main 549a1bf), keeping their class names and
+ * values: Button, Chip, ErrorBanner, EmptyState, Pagination, Modal,
+ * SectionHeader, MobileDrawer and the search field in AutocompleteAdvanced.
+ * The second half ("Admin") is what the public site has no equivalent for --
+ * the sidebar shell, data tables, dense fields -- built from the same tokens.
+ *
+ * Every value comes from design-tokens.css. Don't hardcode colours here.
+ */
+
+/* ═══════════════════════════ Button (primitives/Button) ═══════════════════ */
+
+.btn {
+  min-height: 44px;
+  padding: 7px 18px;
+  border-radius: var(--weeb-radius);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  width: fit-content;
+  position: relative;
+  border: none;
+  cursor: pointer;
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn:active:not(:disabled):not([aria-disabled='true']) {
+  transform: scale(0.99);
+}
+.btn--full {
+  width: 100%;
+}
+.btn--sm {
+  min-height: 36px;
+  padding: 0 20px;
+  font-size: 13.6px;
+  gap: 6px;
+}
+/* Admin-only: the row action in a dense table. The sm button's type at a
+   height that fits a 40px row. */
+.btn--xs {
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  gap: 6px;
+}
+.btn--icon {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 12px;
+  border-radius: var(--weeb-radius-full);
+}
+
+.btn-accent {
+  background: var(--weeb-accent);
+  color: white;
+}
+.btn-accent:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--weeb-accent-hover);
+}
+.btn-danger {
+  background: var(--weeb-red);
+  color: white;
+}
+.btn-danger:hover:not(:disabled):not([aria-disabled='true']) {
+  filter: brightness(1.1);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--weeb-fg-secondary);
+  border: 1px solid var(--weeb-border);
+}
+.btn-ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  color: var(--weeb-fg);
+  background: var(--weeb-surface);
+}
+/* Admin-only: no ground and no border, for an icon or text action that sits
+   inside something that already has an edge. */
+.btn-plain {
+  background: transparent;
+  color: var(--weeb-fg-secondary);
+}
+.btn-plain:hover:not(:disabled):not([aria-disabled='true']) {
+  color: var(--weeb-fg);
+  background: var(--weeb-surface);
+}
+
+.btn-spinner {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid color-mix(in oklch, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: var(--weeb-radius-full);
+  animation: weeb-spin 0.7s linear infinite;
+}
+.btn--sm .btn-spinner,
+.btn--xs .btn-spinner,
+.btn--icon .btn-spinner {
+  width: 14px;
+  height: 14px;
+}
+@keyframes weeb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-spinner {
+    animation-duration: 2s;
+  }
+}
+
+/* ═══════════════════════════ Chip (primitives/Chip) ═══════════════════════ */
+
+.chip {
+  --chip-color: var(--weeb-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--weeb-pill-gap);
+  min-height: var(--weeb-pill-min-height);
+  padding: var(--weeb-pill-padding-y) var(--weeb-pill-padding-x);
+  border-radius: var(--weeb-pill-radius);
+  border: 1px solid var(--weeb-border);
+  background: var(--weeb-surface);
+  color: var(--weeb-fg-secondary);
+  font-family: var(--weeb-font);
+  font-size: var(--weeb-pill-font-size);
+  font-weight: var(--weeb-pill-font-weight);
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.chip--sm {
+  gap: 4px;
+  min-height: 20px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.chip--mono {
+  font-family: var(--weeb-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.chip--toned {
+  color: var(--chip-color);
+  border-color: color-mix(in oklch, var(--chip-color) 40%, var(--weeb-border));
+  background: color-mix(in oklch, var(--chip-color) 12%, transparent);
+}
+.chip--ghost:not(.chip--toned) {
+  background: transparent;
+}
+button.chip:hover:not(.selected):not(:disabled),
+a.chip:hover:not(.selected) {
+  border-color: var(--chip-color);
+  color: var(--weeb-fg);
+  background: var(--weeb-surface-hover);
+}
+button.chip--ghost:hover:not(.selected):not(:disabled) {
+  background: color-mix(in oklch, var(--chip-color) 8%, transparent);
+}
+button.chip:focus-visible,
+a.chip:focus-visible {
+  outline: 2px solid var(--weeb-accent);
+  outline-offset: 2px;
+}
+button.chip {
+  cursor: pointer;
+}
+.chip.selected {
+  background: color-mix(in oklch, var(--chip-color) 18%, transparent);
+  border-color: var(--chip-color);
+  color: var(--weeb-accent-text);
+}
+button.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--weeb-radius-full);
+  background: var(--chip-color);
+  flex-shrink: 0;
+}
+.chip:not(.chip--toned):not(.selected) .chip-dot {
+  background: var(--weeb-fg-muted);
+}
+/* Admin-only: the dot of something in progress breathes, like the site's
+   airing indicator. */
+.chip-dot--live {
+  animation: weeb-pulse 1.6s ease-in-out infinite;
+}
+@keyframes weeb-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.chip-count {
+  font-family: var(--weeb-font-mono);
+  font-size: var(--weeb-pill-count-font-size);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: var(--weeb-pill-count-min-width);
+  text-align: center;
+  padding: var(--weeb-pill-count-padding);
+  border-radius: var(--weeb-pill-count-radius);
+  background: var(--weeb-surface-hover);
+  color: var(--weeb-fg-secondary);
+}
+.chip-count.is-zero {
+  background: transparent;
+  color: var(--weeb-fg-muted);
+}
+.chip.selected .chip-count {
+  background: color-mix(in oklch, var(--chip-color) 18%, transparent);
+  color: var(--weeb-accent-text);
+}
+
+/* ═══════════════════════════ ErrorBanner (primitives/ErrorBanner) ══════════ */
+
+.eb {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid;
+  border-radius: var(--weeb-radius);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.eb--error {
+  color: var(--weeb-red);
+  background: var(--weeb-red-tint);
+  border-color: var(--weeb-red-edge);
+}
+.eb--warning {
+  color: var(--weeb-amber);
+  background: var(--weeb-amber-tint);
+  border-color: var(--weeb-amber-edge);
+}
+.eb--success {
+  color: var(--weeb-green);
+  background: var(--weeb-green-tint);
+  border-color: var(--weeb-green-edge);
+}
+.eb--info {
+  color: var(--weeb-accent-text);
+  background: var(--weeb-accent-tint);
+  border-color: var(--weeb-accent-edge);
+}
+.eb-icon {
+  display: flex;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.eb-body {
+  flex: 1;
+  min-width: 0;
+}
+.eb-message {
+  margin: 0;
+  font-weight: 500;
+}
+.eb-detail {
+  margin: 4px 0 0;
+  color: var(--weeb-fg-secondary);
+  font-size: 12px;
+}
+.eb-extra {
+  margin-top: 8px;
+  color: var(--weeb-fg-secondary);
+}
+.eb-retry {
+  flex-shrink: 0;
+  align-self: center;
+  height: 28px;
+  padding: 0 12px;
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: var(--weeb-radius-sm);
+  color: inherit;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+.eb-retry:hover:not(:disabled) {
+  background: color-mix(in oklch, currentColor 15%, transparent);
+}
+.eb-retry:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 480px) {
+  .eb {
+    flex-wrap: wrap;
+  }
+  .eb-retry {
+    width: 100%;
+    margin-top: 4px;
+  }
+}
+
+/* ═══════════════════════════ EmptyState (primitives/EmptyState) ══════════ */
+
+.es {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.es--compact { padding: 32px 16px; }
+.es--default { padding: 64px 24px; }
+.es-icon {
+  color: var(--weeb-fg-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  opacity: 0.6;
+  font-size: 28px;
+}
+.es--compact .es-icon {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+.es-heading {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--weeb-fg);
+  margin: 0 0 8px;
+}
+.es--compact .es-heading {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.es-message {
+  font-size: 0.875rem;
+  color: var(--weeb-fg-muted);
+  max-width: 360px;
+  margin: 0;
+  line-height: 1.5;
+}
+.es-action {
+  display: flex;
+  margin-top: 20px;
+}
+
+/* ═══════════════════════════ Pagination (primitives/Pagination) ══════════ */
+
+.pg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  background: var(--weeb-surface);
+  border: 1px solid var(--weeb-border);
+  border-radius: var(--weeb-radius);
+  color: var(--weeb-fg-secondary);
+  font-family: var(--weeb-font);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.pg-btn:hover:not(:disabled) {
+  border-color: var(--weeb-accent);
+  color: var(--weeb-fg);
+  background: var(--weeb-surface-hover);
+}
+.pg-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pg-btn:focus-visible {
+  outline: 2px solid var(--weeb-accent);
+  outline-offset: 2px;
+}
+.pg-info {
+  font-size: 0.8rem;
+  color: var(--weeb-fg-muted);
+  font-variant-numeric: tabular-nums;
+  font-family: var(--weeb-font-mono);
+}
+@media (max-width: 768px) {
+  .pg-btn-label { display: none; }
+}
+
+/* ═══════════════════════════ Recipes (design-tokens.css) ═════════════════ */
+/* .weeb-floating, .weeb-overlay-backdrop and .weeb-form-* are in
+   design-tokens.css itself, copied with the tokens. */
+
+/* ═══════════════════════════ Modal (primitives/Modal) ═══════════════════ */
+
+.weeb-modal-backdrop {
+  z-index: var(--weeb-z-modal);
+}
+.weeb-modal-container {
+  position: fixed;
+  inset: 0;
+  z-index: var(--weeb-z-modal);
+  overflow-y: auto;
+  display: flex;
+  min-height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.weeb-modal-card {
+  position: relative;
+  width: 100%;
+  padding: 24px;
+  color: var(--weeb-fg);
+}
+.weeb-modal-card--sm { max-width: 440px; }
+.weeb-modal-card--md { max-width: 560px; }
+.weeb-modal-card--lg { max-width: 720px; }
+.weeb-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--weeb-radius);
+  color: var(--weeb-fg-muted);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  z-index: 10;
+  padding: 0;
+}
+.weeb-modal-close:hover {
+  color: var(--weeb-fg);
+  background: var(--weeb-surface);
+  border-color: var(--weeb-border);
+}
+.weeb-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0 40px 16px 0;
+}
+@keyframes weeb-modal-fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes weeb-modal-slideUp {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.weeb-modal-backdrop { animation: weeb-modal-fadeIn 0.2s ease; }
+.weeb-modal-card { animation: weeb-modal-slideUp 0.25s ease; }
+@media (max-width: 480px) {
+  .weeb-modal-card.weeb-floating {
+    max-width: 100%;
+    border-radius: var(--weeb-radius-lg) var(--weeb-radius-lg) 0 0;
+    align-self: flex-end;
+    margin-top: auto;
+  }
+  .weeb-modal-container {
+    align-items: flex-end;
+    padding: 0;
+  }
+}
+
+/* ═══════════════════════════ SectionHeader (primitives/SectionHeader) ════ */
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.section-header .heading {
+  font-family: var(--weeb-font);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--weeb-fg);
+  margin: 0;
+}
+.section-header--eyebrow {
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+.section-header--eyebrow .heading {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--weeb-fg-muted);
+}
+
+/* ═══════════════════════════ Search field (shell/AutocompleteAdvanced) ═══ */
+
+.ac-wrap {
+  position: relative;
+  width: 100%;
+}
+.ac-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 14px;
+  width: 14px;
+  color: var(--weeb-fg-muted);
+  z-index: 2;
+  pointer-events: none;
+}
+.ac-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 16px 0 38px;
+  border: 1px solid var(--weeb-border);
+  border-radius: 19px;
+  background: var(--weeb-surface);
+  color: var(--weeb-fg);
+  font-family: var(--weeb-font);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, border-radius 0.2s, background 0.2s;
+}
+.ac-input::placeholder {
+  color: var(--weeb-fg-muted);
+}
+.ac-input:focus {
+  border-color: var(--weeb-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--weeb-accent) 12%, transparent);
+}
+.ac-input:focus-visible {
+  outline: 2px solid var(--weeb-accent-text);
+  outline-offset: 2px;
+}
+.ac-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: var(--weeb-z-dropdown);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 6px;
+}
+.ac-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: var(--weeb-radius);
+  cursor: pointer;
+  color: var(--weeb-fg);
+  transition: background 0.15s;
+}
+.ac-item:hover,
+.ac-item[aria-selected='true'],
+.ac-item[data-focus] {
+  background: var(--weeb-surface-hover);
+}
+.ac-item-art {
+  width: 32px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--weeb-radius-sm);
+  background: var(--weeb-surface-hover);
+  flex-shrink: 0;
+}
+.ac-item-title {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ac-item-sub {
+  font-family: var(--weeb-font-mono);
+  font-size: 12px;
+  color: var(--weeb-fg-muted);
+  letter-spacing: 0.02em;
+}
+
+/* ═══════════════════════════ Admin ═══════════════════════════════════════ */
+
+/* ── Shell: sidebar + top bar ──
+   The sidebar is MobileDrawer's panel made permanent: the same elevated
+   ground, section labels and nav items. Under 800px it goes back to being a
+   drawer, opened from the menu button in the bar. */
+
+.adm-shell {
+  --adm-sidebar-width: 240px;
+  position: relative;
+  min-height: 100vh;
+}
+/* The sidebar's column runs the full height of the page, however long it is:
+   the shell paints the column's ground and edge, and the fixed sidebar keeps
+   its links in view on top of it. */
+.adm-shell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--adm-sidebar-width);
+  background: var(--weeb-bg-elevated);
+  border-right: 1px solid var(--weeb-border);
+  pointer-events: none;
+}
+.adm-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--adm-sidebar-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--weeb-bg-elevated);
+  border-right: 1px solid var(--weeb-border);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: var(--weeb-z-drawer);
+}
+.adm-main {
+  margin-left: var(--adm-sidebar-width);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.adm-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--weeb-nav-height);
+  padding: 0 20px;
+  flex-shrink: 0;
+  text-decoration: none;
+  color: var(--weeb-fg);
+  border-bottom: 1px solid var(--weeb-border);
+}
+.adm-brand-img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.adm-brand-text {
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.adm-nav {
+  padding: 12px 0;
+}
+.adm-nav-group + .adm-nav-group {
+  margin-top: 8px;
+}
+/* .drawer-nav-label */
+.adm-nav-label {
+  padding: 8px 20px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--weeb-fg-muted);
+}
+/* .drawer-nav-item, at the desktop header's 14px. */
+.adm-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  margin: 0 8px;
+  padding: 0 12px;
+  border-radius: var(--weeb-radius);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--weeb-fg-secondary);
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+.adm-nav-item:hover {
+  background: var(--weeb-surface);
+  color: var(--weeb-fg);
+}
+.adm-nav-item.active {
+  color: var(--weeb-accent-text);
+  font-weight: 600;
+  background: var(--weeb-accent-tint);
+}
+.adm-nav-icon {
+  width: 16px;
+  flex-shrink: 0;
+  color: var(--weeb-fg-muted);
+  transition: color 0.15s;
+}
+.adm-nav-item:hover .adm-nav-icon,
+.adm-nav-item.active .adm-nav-icon {
+  color: var(--weeb-accent-text);
+}
+.adm-sidebar-foot {
+  margin-top: auto;
+  padding: 16px 20px;
+  border-top: 1px solid var(--weeb-border);
+  font-size: 12px;
+  color: var(--weeb-fg-muted);
+}
+.adm-sidebar-foot a {
+  color: var(--weeb-fg-secondary);
+  text-decoration: none;
+}
+.adm-sidebar-foot a:hover {
+  color: var(--weeb-fg);
+}
+
+/* Header's .nav: sticky, 60px, bar glass. */
+.adm-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--weeb-z-dropdown);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  height: var(--weeb-nav-height);
+  background: var(--weeb-glass-bg);
+  backdrop-filter: var(--weeb-glass-blur);
+  -webkit-backdrop-filter: var(--weeb-glass-blur);
+  border-bottom: 1px solid var(--weeb-border);
+}
+.adm-topbar-search {
+  flex: 1;
+  max-width: 420px;
+  min-width: 0;
+}
+.adm-topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.adm-menu-btn {
+  display: none;
+}
+.adm-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.adm-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--weeb-radius-full);
+  background: var(--weeb-surface);
+  border: 1px solid var(--weeb-border);
+  color: var(--weeb-fg-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.adm-user-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+.adm-user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--weeb-fg);
+}
+.adm-user-sub {
+  font-family: var(--weeb-font-mono);
+  font-size: 11px;
+  color: var(--weeb-fg-muted);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-content {
+  flex: 1;
+  width: 100%;
+  max-width: 1400px;
+  padding: 32px var(--weeb-section-px) 48px;
+}
+.adm-content--full {
+  max-width: none;
+  padding: 0;
+}
+
+.adm-drawer-close,
+.adm-drawer-backdrop {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .adm-shell::before {
+    display: none;
+  }
+  .adm-main {
+    margin-left: 0;
+  }
+  .adm-sidebar {
+    width: min(300px, 86vw);
+    transform: translateX(-100%);
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    visibility: hidden;
+    z-index: var(--weeb-z-modal);
+  }
+  .adm-sidebar.open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.25s ease;
+  }
+  .adm-drawer-backdrop {
+    display: block;
+    z-index: var(--weeb-z-drawer);
+    animation: weeb-modal-fadeIn 0.2s ease;
+  }
+  .adm-menu-btn {
+    display: inline-flex;
+  }
+  .adm-drawer-close {
+    display: flex;
+    margin-left: auto;
+  }
+  .adm-topbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .adm-topbar-search {
+    max-width: none;
+  }
+  .adm-user-text {
+    display: none;
+  }
+  .adm-content {
+    padding: 24px 16px 40px;
+  }
+  .adm-content--full {
+    padding: 0;
+  }
+}
+
+/* ── Page header ──
+   The one Display element on a screen, at the bottom of Display's clamp: an
+   internal tool's title does not need the hero size. */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.page-title {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--weeb-fg);
+  margin: 0;
+}
+.page-description {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--weeb-fg-secondary);
+  max-width: 70ch;
+}
+
+/* ── Panel ──
+   EmptyState's `panel` variant as a general container: elevated ground,
+   hairline, the large radius, no shadow at rest. Elevated rather than surface
+   because panels here hold form fields, and a field's own ground is surface
+   (the same reason `.weeb-floating--dialog` exists). */
+.panel {
+  background: var(--weeb-bg-elevated);
+  border: 1px solid var(--weeb-border);
+  border-radius: var(--weeb-radius-lg);
+}
+.panel-body {
+  padding: 20px;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--weeb-border);
+}
+.panel-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--weeb-fg);
+  margin: 0;
+}
+.panel-foot {
+  padding: 12px 20px;
+  border-top: 1px solid var(--weeb-border);
+}
+/* An inset block inside a panel: one step up the tonal ramp. */
+.inset {
+  background: var(--weeb-surface);
+  border: 1px solid var(--weeb-border);
+  border-radius: var(--weeb-radius);
+}
+@media (max-width: 480px) {
+  .panel-body { padding: 16px; }
+  .panel-head { padding: 12px 16px; }
+  .panel-foot { padding: 12px 16px; }
+}
+
+/* ── Data table ──
+   Dense by design. Header labels are the eyebrow style; rows separate by a
+   hairline and light to the hover surface; the selected row takes the accent
+   tint with a bar at its leading edge. */
+.data-table {
+  /* A containing block, so an absolutely positioned child (an sr-only label)
+     stays inside the table's scroll box instead of widening the page. */
+  position: relative;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  color: var(--weeb-fg);
+}
+.data-table :where(th) {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--weeb-fg-muted);
+  border-bottom: 1px solid var(--weeb-border);
+  white-space: nowrap;
+  background: var(--weeb-bg-elevated);
+}
+.data-table :where(td) {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--weeb-border);
+  vertical-align: middle;
+}
+.data-table :where(th):first-child,
+.data-table :where(td):first-child {
+  padding-left: 20px;
+}
+.data-table :where(th):last-child,
+.data-table :where(td):last-child {
+  padding-right: 20px;
+}
+.data-table :where(tbody tr):last-child td {
+  border-bottom: none;
+}
+.data-table :where(tbody tr) {
+  transition: background 0.15s;
+}
+.data-table :where(tbody tr):hover {
+  background: var(--weeb-surface);
+}
+.data-table :where(tbody tr).is-selected {
+  background: var(--weeb-accent-tint);
+  box-shadow: inset 3px 0 0 var(--weeb-accent);
+}
+.data-table :where(tbody tr).is-clickable {
+  cursor: pointer;
+}
+.data-table--sticky :where(th) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+@media (max-width: 480px) {
+  .data-table :where(th):first-child,
+  .data-table :where(td):first-child {
+    padding-left: 16px;
+  }
+  .data-table :where(th):last-child,
+  .data-table :where(td):last-child {
+    padding-right: 16px;
+  }
+}
+
+/* Numbers, ids, dates and durations: the Mono Numeral rule. */
+.num {
+  font-family: var(--weeb-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.muted { color: var(--weeb-fg-muted); }
+.secondary { color: var(--weeb-fg-secondary); }
+
+/* Text links: the accent as text. */
+.link {
+  color: var(--weeb-accent-text);
+  font-weight: 600;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.link:hover {
+  color: var(--weeb-accent-hover);
+  text-decoration: underline;
+}
+.link--danger {
+  color: var(--weeb-red);
+}
+.link--danger:hover {
+  color: var(--weeb-red);
+  filter: brightness(1.15);
+}
+.link--quiet {
+  color: var(--weeb-fg-secondary);
+  font-weight: 500;
+}
+.link--quiet:hover {
+  color: var(--weeb-fg);
+}
+
+/* ── Dense fields ──
+   The form field recipe (.weeb-form-input) at 36px for toolbars and filters,
+   where a 44px field would double the height of the row it sits in. */
+.field {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--weeb-surface);
+  border: 1.5px solid var(--weeb-border);
+  border-radius: var(--weeb-radius);
+  font-family: var(--weeb-font);
+  font-size: 14px;
+  color: var(--weeb-fg);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+textarea.field {
+  height: auto;
+  padding: 8px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.field::placeholder {
+  color: var(--weeb-fg-muted);
+}
+.field:hover:not(:disabled):not(:focus) {
+  border-color: color-mix(in oklch, var(--weeb-fg-muted) 50%, var(--weeb-border));
+}
+.field:focus {
+  border-color: var(--weeb-accent);
+  box-shadow: 0 0 0 3px var(--weeb-accent-ring);
+}
+.field:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* A native <select> in the field's clothes. The chevron is the muted fg. */
+select.field,
+select.weeb-form-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a3a3ad' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+select.field option,
+select.weeb-form-input option {
+  background: var(--weeb-bg-elevated);
+  color: var(--weeb-fg);
+}
+.field--sm {
+  height: 30px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+select.field--sm {
+  padding-right: 30px;
+  background-position: right 10px center;
+}
+.field-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.field-wrap > .field-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--weeb-fg-muted);
+  pointer-events: none;
+  font-size: 13px;
+}
+.field-wrap > .field.has-icon {
+  padding-left: 34px;
+}
+/* .weeb-form-label at the dense size. */
+.field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--weeb-fg-secondary);
+  letter-spacing: 0.01em;
+  margin-bottom: 6px;
+}
+.field-hint {
+  font-size: 12px;
+  color: var(--weeb-fg-muted);
+  margin-top: 6px;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--weeb-fg-secondary);
+  cursor: pointer;
+}
+.check input {
+  width: 15px;
+  height: 15px;
+}
+
+/* ── Combobox options (TheTVDB search) ── */
+.combo-options {
+  z-index: var(--weeb-z-popover);
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: 6px;
+  width: var(--input-width);
+  min-width: 18rem;
+}
+.combo-options:empty {
+  visibility: hidden;
+}
+.combo-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px;
+  border-radius: var(--weeb-radius);
+  cursor: pointer;
+  color: var(--weeb-fg);
+}
+.combo-option[data-focus],
+.combo-option:hover {
+  background: var(--weeb-surface-hover);
+}
+
+/* ── Art ──
+   Cover art in a table or a card: 2:3, clipped to the small radius, on the
+   surface so a missing image still reads as a frame. */
+.art {
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--weeb-radius-sm);
+  background: var(--weeb-surface);
+  flex-shrink: 0;
+}
+
+/* ── Loader ── */
+.loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--weeb-accent-text);
+  font-size: 13px;
+}
+.loader--block {
+  padding: 48px 16px;
+}
+.loader-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid color-mix(in oklch, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: var(--weeb-radius-full);
+  animation: weeb-spin 0.7s linear infinite;
+}
+.loader--sm .loader-spinner {
+  width: 14px;
+  height: 14px;
+}
+.loader-label {
+  color: var(--weeb-fg-muted);
+}
+
+/* ── Step marker ── */
+.step {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--weeb-radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--weeb-font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+  background: var(--weeb-surface);
+  color: var(--weeb-fg-muted);
+  border: 1px solid var(--weeb-border);
+}
+.step.is-active {
+  background: var(--weeb-accent);
+  border-color: var(--weeb-accent);
+  color: white;
+}
+
+/* ── Stat ── */
+.stat-value {
+  font-family: var(--weeb-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--weeb-fg);
+  line-height: 1.1;
+}
+
+/* ── Progress ── */
+.progress {
+  height: 4px;
+  border-radius: var(--weeb-radius-full);
+  background: var(--weeb-surface-hover);
+  overflow: hidden;
+}
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--weeb-accent);
+  border-radius: inherit;
+  transition: width 0.3s;
+}
+
+/* ── Segmented tabs ──
+   Chips in a row, as Tabs' `pill` variant draws them. */
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--weeb-pill-row-gap);
+}
+
+/* ── Side sheet (user detail) ──
+   The drawer panel, on the right. */
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  height: 100%;
+  background: var(--weeb-bg-elevated);
+  border-left: 1px solid var(--weeb-border);
+  box-shadow: var(--weeb-shadow-card);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: adm-sheet-in 0.22s ease;
+}
+.sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--weeb-bg-elevated);
+  border-bottom: 1px solid var(--weeb-border);
+}
+@keyframes adm-sheet-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* ── Description list ── */
+.dl {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 10px 12px;
+  font-size: 13.5px;
+  margin: 0;
+}
+.dl dt {
+  color: var(--weeb-fg-muted);
+}
+.dl dd {
+  margin: 0;
+  color: var(--weeb-fg);
+  min-width: 0;
+}
+
+/* ── Log viewer ──
+   The page ground, one step below the panel it sits in: a terminal is the
+   darkest thing on screen. */
+.logs {
+  background: var(--weeb-bg);
+  font-family: var(--weeb-font-mono);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+/* ── Login / register (auth/LoginRegisterModal) ── */
+.weeb-auth-modal {
+  padding: 12px;
+}
+.auth-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.auth-logo-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--weeb-radius-full);
+  background: linear-gradient(135deg, var(--weeb-accent), var(--weeb-violet));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+}
+.auth-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--weeb-fg);
+  margin: 0 0 4px;
+}
+.auth-subtitle {
+  font-size: 14px;
+  color: var(--weeb-fg-muted);
+  margin: 0;
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.auth-submit {
+  min-height: 46px;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  margin-top: 4px;
+}
+.auth-toggle {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--weeb-fg-muted);
+}
+
+/* ── Underline tabs (ChipGroup `underline` skin: the show section nav) ── */
+.tabs-underline {
+  display: flex;
+  border-bottom: 1px solid var(--weeb-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.tabs-underline::-webkit-scrollbar {
+  display: none;
+}
+.tab-underline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--weeb-fg-muted);
+  font-family: var(--weeb-font);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.tab-underline:hover {
+  color: var(--weeb-fg);
+}
+.tab-underline.selected {
+  color: var(--weeb-accent-text);
+  border-bottom-color: var(--weeb-accent);
+}
+.tab-underline:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ── Poster card (cards/PosterCard) ── */
+.poster-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+.poster-card-art {
+  aspect-ratio: 2 / 3;
+  border-radius: var(--weeb-radius);
+  overflow: hidden;
+  background: var(--weeb-surface);
+  box-shadow: var(--weeb-shadow-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.poster-card-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.poster-card:hover .poster-card-art {
+  transform: translateY(-4px);
+  box-shadow: var(--weeb-shadow-poster);
+}
+.poster-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.poster-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--weeb-fg);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.poster-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-family: var(--weeb-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--weeb-fg-muted);
+}

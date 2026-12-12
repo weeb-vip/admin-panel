@@ -9,12 +9,12 @@ function Artworks({artworks}: { artworks: Artwork[] }) {
 
 
   return (
-    <div className="flex flex-col space-x-2 py-16 bg-slate-300 flex-grow">
+    <div className="flex flex-col py-6 flex-grow">
 
       <div
         className={'w-full columns-2 sm:columns-3 md:columns-3 lg:columns-3 xl:columns-4 2xl:columns-6 gap-x-4 gap-y-4 m-auto justify-center cursor-pointer'}>
         {artworks.map((artwork: Artwork) => (
-          <div  className={"bg-white my-4 rounded-md overflow-hidden drop-shadow-sm min-w-64 m-h-16"} onClick={() => {
+          <div  className={"mb-4 break-inside-avoid rounded-weeb overflow-hidden bg-weeb-surface shadow-weeb-card transition-transform hover:-translate-y-1"} onClick={() => {
             setSelectedArtwork(artwork)
             setShowModal(true)
           }}>

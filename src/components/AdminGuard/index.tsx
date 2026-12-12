@@ -1,4 +1,6 @@
 import React, {useEffect, useState} from 'react'
+import {FontAwesomeIcon} from '@fortawesome/react-fontawesome'
+import {faUserShield} from '@fortawesome/free-solid-svg-icons'
 import Button, {ButtonColor} from '../Button'
 import {useLoggedInStore, useLoginModalStore} from '../../services/globalstore'
 import {getSession, hasRole, Session} from '../../services/session'
@@ -27,9 +29,12 @@ export function useSession(): Session | null {
 
 function GateCard({title, children}: { title: string, children: React.ReactNode }) {
   return (
-    <div className="max-w-lg mx-auto mt-8 border border-gray-200 rounded-lg p-6 bg-white">
-      <h2 className="text-lg font-semibold mb-2">{title}</h2>
-      <div className="text-sm text-gray-700 space-y-3">{children}</div>
+    <div className="panel max-w-lg mx-auto mt-8 p-6">
+      <div className="flex items-center gap-3 mb-3">
+        <span className="adm-avatar" aria-hidden="true"><FontAwesomeIcon icon={faUserShield}/></span>
+        <h2 className="panel-title">{title}</h2>
+      </div>
+      <div className="text-sm text-weeb-fg-secondary space-y-3 leading-relaxed">{children}</div>
     </div>
   )
 }
@@ -59,14 +64,13 @@ export function AdminRequired() {
   }
   return (
     <GateCard title="This needs the admin role">
-      <p>You're signed in, but your account doesn't have the <span className="font-mono">admin</span> role.</p>
+      <p>You're signed in, but your account doesn't have the <span className="chip chip--sm chip--mono">admin</span> role.</p>
       <p>
         An existing admin can grant it to you from the Users page. The change applies the next time you sign
         in, or when your session refreshes (within about 15 minutes).
       </p>
       <div>
-        <Button color={ButtonColor.transparent} showLabel label="Sign in again" onClick={signInAgain}
-                className="border-gray-300"/>
+        <Button color={ButtonColor.transparent} showLabel label="Sign in again" onClick={signInAgain}/>
       </div>
     </GateCard>
   )

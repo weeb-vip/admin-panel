@@ -6,6 +6,7 @@ import {useQuery} from "@tanstack/react-query";
 import {fetchSearchResults} from "../../services/queries";
 import {useEffect} from "react";
 import Loader from "../../components/Loader";
+import PageHeader from "../../components/PageHeader";
 
 function Index() {
   const navigate = useNavigate()
@@ -25,18 +26,20 @@ function Index() {
   }, [searchParams])
   return (
     <div className={"flex flex-col w-full"}>
+      <PageHeader title="Anime search" description="Search the catalogue by title."/>
       { /* Search box no dropdown */}
       <SearchBox callback={(value) => {
         setSearchParams({query: value})
       }} defaultValue={searchParams.get("query") || ""}
-                 className={"w-full flex flex-row justify-center items-center space-x-2  px-16"}
+                 className={"w-full max-w-2xl flex flex-row items-center gap-2"}
       />
       {loadingSearchResults || isFetchingResults ? <Loader/> : (
         <>
           <div
-            className={'w-full grid xs:grid-cols-[repeat(auto-fit,50%)] sm:grid-cols-[repeat(auto-fit,_33.333333%)] lg:grid-cols-[repeat(auto-fit,_25%)] xl:grid-cols-[repeat(auto-fit,_16.66666%)] 2xl:grid-cols-[repeat(auto-fit,_12.5%)] m-auto p-24 justify-center gap-y-16 cursor-pointer'}>
+            className={'w-full grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-4 gap-y-8 sm:gap-x-6 py-8'}>
             {results?.map((result: searchResult) => (
               <AnimeCard
+                key={result.id}
                 style={AnimeCardStyle.DETAIL}
                 title={result.name}
                 description={""}

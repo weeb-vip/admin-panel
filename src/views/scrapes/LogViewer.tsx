@@ -1,5 +1,9 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {followLogs, ScrapeRun} from '../../services/api/scrapes'
+import {FontAwesomeIcon} from '@fortawesome/react-fontawesome'
+import {faFilter, faTerminal} from '@fortawesome/free-solid-svg-icons'
+import Chip from '../../components/Chip'
+import Button, {ButtonColor} from '../../components/Button'
 
 // Lines kept in memory; a full catalogue scrape logs far more than a browser
 // tab should hold.
@@ -29,11 +33,11 @@ function levelOf(line: string): Level {
 }
 
 const LEVEL_STYLE: Record<Level, string> = {
-  error: 'text-red-400',
-  warn: 'text-amber-300',
-  info: 'text-gray-100',
-  debug: 'text-gray-400',
-  other: 'text-gray-300',
+  error: 'text-weeb-red',
+  warn: 'text-weeb-amber',
+  info: 'text-weeb-fg',
+  debug: 'text-weeb-fg-muted',
+  other: 'text-weeb-fg-secondary',
 }
 
 interface Line {
@@ -122,38 +126,42 @@ export default function LogViewer({name, onClose, onEnded}: Props) {
   const dropped = received - lines.length
 
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 px-4 py-2 bg-gray-50 border-b border-gray-200">
-        <span className="font-mono text-sm font-medium text-gray-800">{name}</span>
-        <span className={`text-xs ${ended?.status === 'failed' ? 'text-red-700' : 'text-gray-500'}`}>
-          {live && <span className="inline-block w-2 h-2 rounded-full bg-green-500 mr-1.5 animate-pulse align-middle"/>}
+    <section className="panel overflow-hidden" aria-label={`Logs for ${name}`}>
+      <div className="panel-head flex-wrap !justify-start">
+        <FontAwesomeIcon icon={faTerminal} className="text-weeb-fg-muted text-xs"/>
+        <span className="num !text-[13px] text-weeb-fg">{name}</span>
+        <Chip size="sm" tone={ended?.status === 'failed' ? 'red' : live ? 'accent' : 'neutral'} dot live={live}
+              className="!whitespace-normal text-left">
           {status}{ended?.reason ? ` · ${ended.reason}` : ''}
-        </span>
+        </Chip>
         <div className="flex-grow"/>
-        <input className="border border-gray-300 rounded-md px-2 py-1 text-xs w-48" placeholder="Filter lines"
-               value={filter} onChange={(e) => setFilter(e.target.value)}/>
-        <label className="flex items-center gap-1 text-xs text-gray-700">
+        <div className="field-wrap w-48">
+          <FontAwesomeIcon icon={faFilter} className="field-icon !text-[11px]" aria-hidden="true"/>
+          <input className="field field--sm has-icon" placeholder="Filter lines" aria-label="Filter lines"
+                 value={filter} onChange={(e) => setFilter(e.target.value)}/>
+        </div>
+        <label className="check !text-xs">
           <input type="checkbox" checked={hideDebug} onChange={(e) => setHideDebug(e.target.checked)}/>
           Hide debug
         </label>
         {!follow && (
-          <button className="text-xs text-blue-600 hover:text-blue-800" onClick={() => setFollow(true)}>
+          <button className="link text-xs" onClick={() => setFollow(true)}>
             Jump to latest
           </button>
         )}
-        <button className="text-xs text-gray-600 hover:text-gray-900" onClick={onClose}>Close</button>
+        <Button color={ButtonColor.transparent} size="xs" showLabel label="Close" onClick={onClose}/>
       </div>
       <div ref={scroller} onScroll={onScroll}
-           className="h-[32rem] overflow-auto bg-gray-900 px-4 py-2 font-mono text-xs leading-5">
-        {dropped > 0 && <div className="text-gray-500 italic">… {dropped} earlier lines not kept</div>}
+           className="logs h-[32rem] overflow-auto px-5 py-3">
+        {dropped > 0 && <div className="text-weeb-fg-muted italic">… {dropped} earlier lines not kept</div>}
         {visible.map((l) => (
           <div key={l.id} className={`whitespace-pre-wrap break-all ${LEVEL_STYLE[l.level]}`}>{l.text}</div>
         ))}
-        {lines.length === 0 && <div className="text-gray-500 italic">{status}</div>}
+        {lines.length === 0 && <div className="text-weeb-fg-muted italic">{status}</div>}
       </div>
-      <div className="px-4 py-1 text-xs text-gray-500 bg-gray-50 border-t border-gray-200">
+      <div className="panel-foot !py-2 num text-weeb-fg-muted">
         {visible.length === lines.length ? `${lines.length} lines` : `${visible.length} of ${lines.length} lines`}
       </div>
-    </div>
+    </section>
   )
 }

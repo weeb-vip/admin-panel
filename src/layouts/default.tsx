@@ -1,15 +1,15 @@
-interface PropsWithChildren<T = {}> {
+import React from 'react'
+
+interface PropsWithChildren {
   children: React.ReactNode;
 }
 
-
-function DefaultLayout({ children }: PropsWithChildren<{}>) {
+function DefaultLayout({children}: PropsWithChildren) {
   return (
-    <div className={"w-full py-8 px-16"}>
+    <div className="adm-content">
       {children}
     </div>
   );
 }
 
-export { DefaultLayout as default };
-
+export {DefaultLayout as default};

@@ -1,7 +1,7 @@
 import React from "react";
 
 import {format, isDate, parse, parseISO} from "date-fns";
-import {faBookmark, faCircleChevronDown, faCircleChevronUp} from "@fortawesome/free-solid-svg-icons";
+import {faBookmark, faChevronDown, faChevronUp} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {Transition} from "@headlessui/react";
 import Button, {ButtonColor} from "../../../components/Button";
@@ -11,18 +11,21 @@ import {Episode} from "../../../gql/graphql";
 function Table({seasonNumber, episodes}: { seasonNumber: number, episodes: Episode[] }) {
   const [collapsed, setCollapsed] = React.useState<boolean>(false)
   return (
-    <div className="inline-block min-w-full overflow-hidden rounded-lg shadow m-auto">
-      <div className={"flex flex-row flex-grow flex-nowrap p-5 space-x-5 items-center bg-white"}>
-        <FontAwesomeIcon size="2xl" color="#666" icon={faBookmark}/>
-        <h1 className={"text-left text-2xl font-normal"}>Season {seasonNumber == 0 ? "Specials" : seasonNumber}</h1>
+    <section className="panel overflow-hidden">
+      <div className="panel-head">
+        <div className="flex items-center gap-3">
+          <FontAwesomeIcon icon={faBookmark} className="text-weeb-fg-muted"/>
+          <h2 className="panel-title">Season {seasonNumber == 0 ? "Specials" : seasonNumber}</h2>
+          <span className="chip chip--sm chip--mono">{episodes.length}</span>
+        </div>
         {/*transition arrow direction*/}
         <Button
           color={ButtonColor.none}
           showLabel={false}
-          label={'collapse'}
+          label={collapsed ? 'Expand season' : 'Collapse season'}
+          size="icon"
           onClick={() => setCollapsed(!collapsed)}
-          icon={<FontAwesomeIcon size="2xl" color="#666"
-                                 icon={!collapsed ? faCircleChevronDown : faCircleChevronUp}/>}/>
+          icon={<FontAwesomeIcon icon={!collapsed ? faChevronUp : faChevronDown}/>}/>
       </div>
       <Transition
         show={!collapsed}
@@ -33,20 +36,13 @@ function Table({seasonNumber, episodes}: { seasonNumber: number, episodes: Episo
         leaveFrom="opacity-100"
         leaveTo="opacity-0"
       >
-        <table className="table-auto leading-normal w-full">
+        <div className="overflow-x-auto">
+        <table className="data-table">
           <thead>
           <tr>
-            <th scope="col"
-                className="px-5 py-3 text-sm font-normal text-left text-gray-800 uppercase bg-white border-b border-gray-200"
-            >
-              #
-            </th>
-            <th scope="col"
-                className="px-5 py-3 text-sm font-normal text-left text-gray-800 uppercase bg-white border-b border-gray-200">Name
-            </th>
-            <th scope="col"
-                className="px-5 py-3 text-sm font-normal text-left text-gray-800 uppercase bg-white border-b border-gray-200">Aired
-            </th>
+            <th scope="col" className="w-16">#</th>
+            <th scope="col">Name</th>
+            <th scope="col">Aired</th>
           </tr>
           </thead>
           <tbody>
@@ -56,18 +52,18 @@ function Table({seasonNumber, episodes}: { seasonNumber: number, episodes: Episo
 
             return (
               <tr key={episode.id}>
-                <td className="px-5 py-5 text-sm bg-white border-b border-gray-200">
+                <td className="num text-weeb-fg-secondary">
                   {/*<RouterLink to={`/anime/${type}/${id}/${episode.id}`}>*/}
                   {/*{`Episode ${index+1}`}*/}
                   {episode.episodeNumber}
                   {/*</RouterLink>*/}
                 </td>
-                <td className="px-5 py-5 text-sm bg-white border-b border-gray-200">
+                <td>
                   {/*<RouterLink to={`/anime/${type}/${id}/${episode.id}`}>*/}
                   {episode.titleEn || "TBA"}
                   {/*</RouterLink>*/}
                 </td>
-                <td className="px-5 py-5 text-sm bg-white border-b border-gray-200">
+                <td className="num text-weeb-fg-secondary whitespace-nowrap">
                   {formattedAirdate}
                 </td>
 
@@ -76,8 +72,9 @@ function Table({seasonNumber, episodes}: { seasonNumber: number, episodes: Episo
           })}
           </tbody>
         </table>
+        </div>
       </Transition>
-    </div>
+    </section>
   )
 }
 
@@ -88,7 +85,7 @@ function Tables({
 
 
   return (
-    <div className="flex flex-col flex-grow space-y-16">
+    <div className="flex flex-col flex-grow gap-6">
       <div className={"hidden"}/>
         { /* @ts-ignore */}
         <Table seasonNumber={1} episodes={episodes.sort((a: Episode, b: Episode) => a.episodeNumber - b.episodeNumber)}/>

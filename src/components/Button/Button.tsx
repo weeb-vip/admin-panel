@@ -1,3 +1,13 @@
+import React from 'react'
+
+// The colour names are the panel's existing ones; each maps onto a variant of
+// weeb-frontend's Button (primitives/Button):
+//   blue        -> accent (the primary action)
+//   green       -> accent too: the site has no green button, because green
+//                  only ever means "airing / succeeded" there, never an action
+//   red         -> danger
+//   transparent -> ghost
+//   none        -> plain (no ground, no border; icon or inline actions)
 enum ButtonColor {
   blue = 'blue',
   red = 'red',
@@ -6,53 +16,84 @@ enum ButtonColor {
   none = 'none'
 }
 
+// md is the site's 44px button; sm (36px) is its compact one and the panel's
+// default; xs fits a row of a dense table.
+type ButtonSize = 'xs' | 'sm' | 'md' | 'icon'
+
 interface ButtonProps {
   color: ButtonColor
   showLabel?: boolean
   label: string
   onClick: () => void
-  icon?: any
-  type?: any
+  icon?: React.ReactNode
+  type?: 'button' | 'submit' | 'reset'
   disabled?: boolean
+  size?: ButtonSize
+  fullWidth?: boolean
+  // Shows the site's inline spinner over the label, keeping the button's width.
+  loading?: boolean
 
+  // Layout only: a class here must not restyle the variant.
   className?: string
 }
 
-function Button ({color, showLabel, label, onClick, icon, type, disabled, className}: ButtonProps) {
-  const colorClasses = {
-    blue: `bg-blue-600 hover:bg-blue-700 focus:ring-blue-500`,
-    red: `bg-red-600 hover:bg-red-700 focus:ring-red-500`,
-    green: `bg-green-600 hover:bg-green-700 focus:ring-green-500`,
-    transparent: `bg-transparent hover:bg-gray-100 focus:ring-gray-500 border-gray-300 shadow-sm hover:shadow-md`,
-    none: ``
-  }
-  const textColor = {
-    blue: `text-white`,
-    red: `text-white`,
-    green: `text-white`,
-    transparent: `text-gray-700`,
-    none: ``
-  }
+const COLOR_CLASSES: Record<ButtonColor, string> = {
+  blue: 'btn-accent',
+  green: 'btn-accent',
+  red: 'btn-danger',
+  transparent: 'btn-ghost',
+  none: 'btn-plain',
+}
 
-  const disabledClasses = {
-    blue: `bg-blue-400 hover:bg-blue-400`,
-    red: `bg-red-400 hover:bg-red-400`,
-    green: `bg-green-400 hover:bg-green-400`,
-    transparent: `bg-gray-400 hover:bg-gray-400`,
-    none: ``
-  }
+const SIZE_CLASSES: Record<ButtonSize, string> = {
+  xs: 'btn--xs',
+  sm: 'btn--sm',
+  md: '',
+  icon: 'btn--icon',
+}
+
+function Button({
+  color,
+  showLabel,
+  label,
+  onClick,
+  icon,
+  type = 'button',
+  disabled,
+  size = 'sm',
+  fullWidth,
+  loading,
+  className,
+}: ButtonProps) {
+  const classes = [
+    'btn',
+    COLOR_CLASSES[color],
+    SIZE_CLASSES[size],
+    fullWidth ? 'btn--full' : '',
+    className || '',
+  ].filter(Boolean).join(' ')
+
   return (
     <button
       onClick={onClick}
       type={type}
-      disabled={disabled}
-      className={`flex items-center justify-center px-6 py-1 border border-transparent text-sm font-medium rounded-full ${colorClasses[color]} ${textColor[color]} ${className || ''} ${disabled ? `cursor-not-allowed ${disabledClasses[color]}` : 'cursor-pointer'} `}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      aria-label={showLabel ? undefined : label}
+      className={classes}
     >
-      {icon}
-      {showLabel && <span>{label}</span>}
+      {loading && (
+        <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+          <span className="btn-spinner"/>
+        </span>
+      )}
+      <span className={`inline-flex items-center gap-[inherit] ${loading ? 'opacity-0' : ''}`}>
+        {icon}
+        {showLabel && <span>{label}</span>}
+      </span>
     </button>
   )
 }
 
 export {Button as default, ButtonColor}
-export type { ButtonProps }
+export type {ButtonProps, ButtonSize}

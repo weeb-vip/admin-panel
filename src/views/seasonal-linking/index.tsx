@@ -14,6 +14,11 @@ import { SearchTheTvdbQuery } from '../../gql/graphql';
 import { getSearchResults } from '../../services/queries';
 import { ComboboxOption } from '@headlessui/react';
 import SortableTable, { SortableColumn, FilterConfig } from '../../components/SortableTable';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faArrowRotateRight } from '@fortawesome/free-solid-svg-icons';
+import PageHeader from '../../components/PageHeader';
+import Chip, { ChipTone } from '../../components/Chip';
+import SectionHeader from '../../components/SectionHeader';
 
 interface LinkingResult {
   animeId: string;
@@ -25,6 +30,17 @@ interface LinkingResult {
   status: 'pending' | 'linking' | 'success' | 'failed' | 'manual' | 'already_linked';
   message?: string;
 }
+
+// Success (matched, not saved yet) is the one green state; already linked is
+// done and quiet, so it takes the accent rather than a second green.
+const STATUS_TONE: Record<LinkingResult['status'], ChipTone> = {
+  pending: 'neutral',
+  linking: 'amber',
+  success: 'green',
+  failed: 'red',
+  manual: 'neutral',
+  already_linked: 'accent',
+};
 
 interface ProgressStats {
   total: number;
@@ -140,84 +156,71 @@ function SeasonalLinking() {
     const isProcessing = currentProcessingId === anime.id;
 
     return (
-      <tr key={anime.id} className="hover:bg-gray-50">
-        <td className="px-4 py-3">
-          <div className="flex items-center space-x-3">
+      <tr key={anime.id}>
+        <td>
+          <div className="flex items-center gap-3 min-w-[14rem]">
             <img
               src={anime.imageUrl || getSafeImageUrl(anime.id, 'weeb')}
-              alt={anime.titleEn}
-              className="w-10 h-14 object-cover rounded"
+              alt=""
+              className="art w-9"
               onError={({currentTarget}) => {
                 currentTarget.onerror = null;
                 currentTarget.src = "/assets/not found.jpg";
               }}
             />
-            <div>
-              <div className="text-sm font-medium text-gray-900">{anime.titleEn || anime.titleJp}</div>
-              <div className="text-xs text-gray-500">ID: {anime.id}</div>
+            <div className="min-w-0">
+              <div className="font-medium leading-snug">{anime.titleEn || anime.titleJp}</div>
+              <div className="num text-weeb-fg-muted mt-0.5">{anime.id}</div>
             </div>
           </div>
         </td>
-        <td className="px-4 py-3 text-sm text-gray-600">
+        <td className="num text-weeb-fg-secondary whitespace-nowrap">
           {anime.startDate ? format(new Date(anime.startDate), 'yyyy-MM-dd') : 'N/A'}
         </td>
-        <td className="px-4 py-3">
+        <td>
           {isProcessing ? (
-            <span className="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
-              <svg className="animate-spin -ml-1 mr-2 h-3 w-3 text-yellow-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              Processing
-            </span>
+            <Chip tone="amber" size="sm" live>Processing</Chip>
           ) : (
-            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-              result.status === 'success' ? 'bg-green-100 text-green-800' :
-              result.status === 'already_linked' ? 'bg-blue-100 text-blue-800' :
-              result.status === 'failed' ? 'bg-red-100 text-red-800' :
-              result.status === 'manual' ? 'bg-purple-100 text-purple-800' :
-              result.status === 'linking' ? 'bg-yellow-100 text-yellow-800' :
-              'bg-gray-100 text-gray-800'
-            }`}>
+            <Chip size="sm" dot tone={STATUS_TONE[(result.status || 'pending') as LinkingResult['status']]}>
               {result.status === 'already_linked' ? 'Linked' : result.status || 'Pending'}
-            </span>
+            </Chip>
           )}
         </td>
-        <td className="px-4 py-3 text-sm text-gray-600">
-          {result.tvdbTitle || '-'}
+        <td className="text-weeb-fg-secondary">
+          {result.tvdbTitle || <span className="text-weeb-fg-muted">–</span>}
         </td>
-        <td className="px-4 py-3">
+        <td>
           {result.tvdbImage ? (
             <img
               src={result.tvdbImage}
               alt={result.tvdbTitle || 'TVDB Match'}
-              className="w-12 h-16 object-cover rounded"
+              className="art w-10"
               onError={({currentTarget}) => {
                 currentTarget.onerror = null;
                 currentTarget.src = "/assets/not found.jpg";
               }}
             />
           ) : result.status === 'already_linked' && result.tvdbId ? (
-            <div className="w-12 h-16 bg-gray-200 rounded flex items-center justify-center text-xs text-gray-500">
-              ID: {result.tvdbId}
+            <div className="art w-10 inline-flex items-center justify-center text-center num !text-[10px] text-weeb-fg-muted border border-weeb-border">
+              {result.tvdbId}
             </div>
           ) : (
-            <span className="text-gray-400">-</span>
+            <span className="text-weeb-fg-muted">–</span>
           )}
         </td>
-        <td className="px-4 py-3 text-sm text-gray-600">
-          {result.season || '-'}
+        <td className="num text-weeb-fg-secondary">
+          {result.season || <span className="text-weeb-fg-muted">–</span>}
         </td>
-        <td className="px-4 py-3">
-          <div className="flex space-x-2">
+        <td>
+          <div className="flex gap-1.5">
             {result.status !== 'success' && result.status !== 'already_linked' && (
               <Button
-                color={ButtonColor.blue}
+                color={ButtonColor.transparent}
                 showLabel={true}
                 label="Auto"
                 onClick={() => attemptAutoLink(anime)}
                 disabled={isProcessing}
-                className="text-xs"
+                size="xs"
               />
             )}
             {result.status !== 'already_linked' && (
@@ -230,7 +233,7 @@ function SeasonalLinking() {
                   setSelectedTVDBForManual(null);
                   setSelectedSeasonForManual(1);
                 }}
-                className="text-xs"
+                size="xs"
               />
             )}
             {result.status === 'success' && (
@@ -239,7 +242,7 @@ function SeasonalLinking() {
                 showLabel={true}
                 label="Save"
                 onClick={() => saveLink(anime.id)}
-                className="text-xs"
+                size="xs"
               />
             )}
             {result.status === 'already_linked' && (
@@ -252,12 +255,12 @@ function SeasonalLinking() {
                   setSelectedTVDBForManual(null);
                   setSelectedSeasonForManual(result.season || 1);
                 }}
-                className="text-xs"
+                size="xs"
               />
             )}
           </div>
           {result.message && (
-            <div className="text-xs text-gray-500 mt-1">{result.message}</div>
+            <div className="text-xs text-weeb-fg-muted mt-1.5 max-w-[22rem]">{result.message}</div>
           )}
         </td>
       </tr>
@@ -713,108 +716,103 @@ function SeasonalLinking() {
     }
   };
 
+  const countOf = (status: LinkingResult['status']) =>
+    Object.values(linkingResults).filter(r => r.status === status).length
+
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        <header className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Seasonal Anime Linking</h1>
-          <p className="text-gray-600">Automatically link anime from a specific season to TVDB</p>
-        </header>
+    <div>
+        <PageHeader
+          title="Seasonal linking"
+          description="Link every anime in a season to TheTVDB in one pass, then save the matches."
+        />
 
         {/* Season Selection */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <label className="text-sm font-medium text-gray-700">Select Season:</label>
-              <select
-                value={selectedSeason}
-                onChange={(e) => setSelectedSeason(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {generateSeasonOptions().map(season => (
-                  <option key={season} value={season}>{season.replace('_', ' ')}</option>
-                ))}
-              </select>
+        <div className="panel mb-4">
+          <div className="panel-body flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end gap-2">
+              <div>
+                <label className="field-label" htmlFor="season-select">Season</label>
+                <select
+                  id="season-select"
+                  value={selectedSeason}
+                  onChange={(e) => setSelectedSeason(e.target.value)}
+                  className="field w-44"
+                >
+                  {generateSeasonOptions().map(season => (
+                    <option key={season} value={season}>{season.replace('_', ' ')}</option>
+                  ))}
+                </select>
+              </div>
               <Button
-                color={ButtonColor.blue}
+                color={ButtonColor.transparent}
                 showLabel={true}
                 label="Refresh"
                 onClick={() => refetch()}
+                icon={<FontAwesomeIcon icon={faArrowRotateRight}/>}
               />
             </div>
 
-            <div className="flex items-center space-x-3">
+            <div className="flex flex-wrap items-center gap-2">
               {isAutoLinkingAll ? (
                 <Button
                   color={ButtonColor.red}
                   showLabel={true}
-                  label="Stop Auto-Linking"
+                  label="Stop auto-linking"
                   onClick={() => {
                     stopAutoLinking.current = true;
                     setIsAutoLinkingAll(false);
                   }}
                 />
               ) : (
-                <div className="flex flex-wrap gap-2">
+                <>
                   <Button
                     color={ButtonColor.green}
                     showLabel={true}
-                    label="Auto-Link All"
+                    label="Auto-link all"
                     onClick={autoLinkAll}
                     disabled={currentProcessingId !== null}
-                    className="text-sm whitespace-nowrap"
-                  />
-                  <Button
-                    color={ButtonColor.blue}
-                    showLabel={true}
-                    label="Save All"
-                    onClick={saveAllSuccesses}
-                    disabled={currentProcessingId !== null || Object.values(linkingResults).filter(r => r.status === 'success').length === 0}
-                    className="text-sm whitespace-nowrap"
                   />
                   <Button
                     color={ButtonColor.transparent}
                     showLabel={true}
-                    label="Sync All"
-                    onClick={syncAllLinked}
-                    disabled={currentProcessingId !== null || Object.values(linkingResults).filter(r => r.status === 'already_linked').length === 0}
-                    className="text-sm whitespace-nowrap"
+                    label="Save all"
+                    onClick={saveAllSuccesses}
+                    disabled={currentProcessingId !== null || countOf('success') === 0}
                   />
-                </div>
+                  <Button
+                    color={ButtonColor.transparent}
+                    showLabel={true}
+                    label="Sync all"
+                    onClick={syncAllLinked}
+                    disabled={currentProcessingId !== null || countOf('already_linked') === 0}
+                  />
+                </>
               )}
-              <div className="text-sm text-gray-600 space-x-3">
-                <span>Total: {animeData?.animeBySeasons?.length || 0}</span>
-                <span className="text-blue-600">
-                  Linked: {Object.values(linkingResults).filter(r => r.status === 'already_linked').length}
-                </span>
-                <span className="text-gray-500">
-                  Pending: {Object.values(linkingResults).filter(r => r.status === 'pending').length}
-                </span>
-                <span className="text-green-600">
-                  Success: {Object.values(linkingResults).filter(r => r.status === 'success').length}
-                </span>
-                <span className="text-red-600">
-                  Failed: {Object.values(linkingResults).filter(r => r.status === 'failed').length}
-                </span>
-              </div>
             </div>
+          </div>
+          <div className="panel-foot flex flex-wrap gap-2" aria-label="Counts">
+            <Chip size="sm" count={animeData?.animeBySeasons?.length || 0}>Total</Chip>
+            <Chip size="sm" tone="accent" dot count={countOf('already_linked')}>Linked</Chip>
+            <Chip size="sm" dot count={countOf('pending')}>Pending</Chip>
+            <Chip size="sm" tone="green" dot count={countOf('success')}>Success</Chip>
+            <Chip size="sm" tone="red" dot count={countOf('failed')}>Failed</Chip>
           </div>
         </div>
 
         {/* Compact Progress Panel */}
         {isAutoLinkingAll && progressStats && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-4 text-sm">
-                <span className="font-medium text-blue-900">
-                  {Math.round((progressStats.processed / progressStats.total) * 100)}% Complete
+          <div className="panel mb-4 px-5 py-3" role="status">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 mb-2.5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+                <span className="font-semibold text-weeb-fg">
+                  <span className="num !text-[13px]">{Math.round((progressStats.processed / progressStats.total) * 100)}%</span> complete
                 </span>
-                <span className="text-blue-700">
+                <span className="num text-weeb-fg-secondary">
                   {progressStats.processed}/{progressStats.total}
                 </span>
-                <span className="text-green-600 font-medium">✓{progressStats.successful}</span>
-                <span className="text-red-600 font-medium">✗{progressStats.failed}</span>
-                <span className="text-gray-600">
+                <span className="num text-weeb-green">✓ {progressStats.successful}</span>
+                <span className="num text-weeb-red">✗ {progressStats.failed}</span>
+                <span className="num text-weeb-fg-secondary">
                   {
                     (() => {
                       const elapsedMs = currentTime - progressStats.startTime;
@@ -825,7 +823,7 @@ function SeasonalLinking() {
                     })()
                   }
                 </span>
-                <span className="text-purple-600">
+                <span className="num text-weeb-fg-muted">
                   {
                     (() => {
                       const remaining = progressStats.remaining;
@@ -863,28 +861,23 @@ function SeasonalLinking() {
                   }
                 </span>
               </div>
-              <div className="text-sm text-blue-700 truncate max-w-xs">
-                <strong>Current:</strong> {progressStats.currentAnime}
+              <div className="text-[13px] text-weeb-fg-secondary truncate max-w-xs">
+                <span className="text-weeb-fg-muted">Current:</span> {progressStats.currentAnime}
               </div>
             </div>
 
             {/* Compact Progress Bar */}
-            <div className="w-full bg-blue-200 rounded-full h-1">
-              <div
-                className="bg-blue-600 h-1 rounded-full transition-all duration-300"
-                style={{ width: `${(progressStats.processed / progressStats.total) * 100}%` }}
-              ></div>
+            <div className="progress">
+              <span style={{ width: `${(progressStats.processed / progressStats.total) * 100}%` }}/>
             </div>
           </div>
         )}
 
         {/* Results Table */}
         {isLoadingAnime ? (
-          <div className="flex justify-center p-12">
-            <Loader />
-          </div>
+          <Loader/>
         ) : (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          <div className="panel overflow-hidden">
             <SortableTable
               data={animeData?.animeBySeasons || []}
               columns={columns}
@@ -899,16 +892,28 @@ function SeasonalLinking() {
 
         {/* Manual Linking Modal */}
         {manualSearchAnime && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center z-50 p-4 pt-20 overflow-y-auto">
-            <div className="bg-white rounded-lg max-w-2xl w-full min-h-[400px] p-6 relative">
-              <h2 className="text-xl font-bold mb-4">Manual Link: {manualSearchAnime.titleEn || manualSearchAnime.titleJp}</h2>
+          <>
+          <div className="weeb-overlay-backdrop weeb-modal-backdrop" aria-hidden="true"/>
+          <div className="weeb-modal-container !items-start pt-16 max-[480px]:!items-end max-[480px]:pt-0">
+            <div className="weeb-modal-card weeb-floating weeb-floating--dialog weeb-modal-card--lg min-h-[400px]"
+                 role="dialog" aria-modal="true" aria-labelledby="manual-link-title">
+              <button type="button" className="weeb-modal-close" onClick={() => setManualSearchAnime(null)}
+                      aria-label="Close">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+              <p className="section-header--eyebrow m-0 text-xs font-semibold uppercase tracking-[0.06em] text-weeb-fg-muted">Manual link</p>
+              <h2 id="manual-link-title" className="text-xl font-bold tracking-[-0.01em] mt-1 mb-5 mr-10">{manualSearchAnime.titleEn || manualSearchAnime.titleJp}</h2>
 
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div className="relative">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Search TVDB
+                  <label className="field-label">
+                    Search TheTVDB
                   </label>
-                  <div className="relative z-[100]">
+                  <div className="relative">
                   <Search<SearchTheTvdbQuery>
                     selectFunction={(value: any) => setSelectedTVDBForManual(value)}
                     searchFunction={getSearchResults}
@@ -918,9 +923,9 @@ function SeasonalLinking() {
                           <ComboboxOption
                             key={show.id}
                             value={show}
-                            className="data-[focus]:bg-blue-50 border-b border-gray-100 flex items-start p-3 hover:bg-gray-50 cursor-pointer"
+                            className="combo-option"
                           >
-                            <img src={show.image || "/assets/not found.jpg"} alt={show.title} className="w-12 h-16 object-cover rounded mr-3 flex-shrink-0" />
+                            <img src={show.image || "/assets/not found.jpg"} alt="" className="art w-10" />
                             <div className="flex-1 min-w-0">
                               {(() => {
                                 // Find English translation
@@ -933,30 +938,30 @@ function SeasonalLinking() {
 
                                 return (
                                   <>
-                                    <h4 className="font-medium text-gray-900 truncate">{mainTitle}</h4>
+                                    <p className="font-medium text-sm truncate">{mainTitle}</p>
                                     {showOriginal && (
-                                      <p className="text-sm text-gray-600 truncate">Original: {originalTitle}</p>
+                                      <p className="text-xs text-weeb-fg-secondary truncate">Original: {originalTitle}</p>
                                     )}
                                   </>
                                 );
                               })()}
-                              <div className="text-sm text-gray-600 space-y-1">
-                                {show.year && <p>Year: {show.year}</p>}
-                                {show.status && <p>Status: {show.status}</p>}
-                                <p className="text-xs text-gray-500">ID: {show.id}</p>
+                              <div className="flex flex-wrap gap-x-3 mt-0.5 text-xs text-weeb-fg-muted">
+                                {show.year && <span className="num">{show.year}</span>}
+                                {show.status && <span>{show.status}</span>}
+                                <span>ID <span className="num">{show.id}</span></span>
                               </div>
                               {show.translations && show.translations.length > 0 && (
-                                <div className="mt-2 space-y-1 max-h-20 overflow-y-auto">
+                                <div className="mt-1.5 space-y-0.5 max-h-20 overflow-y-auto">
                                   {show.translations
                                     .filter((t: any) => t.key?.toLowerCase() !== 'eng' && t.key?.toLowerCase() !== 'en')
                                     .slice(0, 3)
                                     .map((translation: any, index: number) => (
-                                      <div key={index} className="text-xs text-gray-600">
-                                        <span className="font-medium text-blue-600">{translation.key?.toUpperCase()}:</span> {translation.value}
+                                      <div key={index} className="text-xs text-weeb-fg-secondary truncate">
+                                        <span className="num text-weeb-fg-muted">{translation.key?.toUpperCase()}</span> {translation.value}
                                       </div>
                                     ))}
                                   {show.translations.filter((t: any) => t.key?.toLowerCase() !== 'eng' && t.key?.toLowerCase() !== 'en').length > 3 && (
-                                    <div className="text-xs text-gray-500">+{show.translations.filter((t: any) => t.key?.toLowerCase() !== 'eng' && t.key?.toLowerCase() !== 'en').length - 3} more translations</div>
+                                    <div className="text-xs text-weeb-fg-muted">+{show.translations.filter((t: any) => t.key?.toLowerCase() !== 'eng' && t.key?.toLowerCase() !== 'en').length - 3} more translations</div>
                                   )}
                                 </div>
                               )}
@@ -970,25 +975,25 @@ function SeasonalLinking() {
                 </div>
 
                 {selectedTVDBForManual && (
-                  <div className="space-y-4">
+                  <div className="space-y-5">
                     {/* Detailed TVDB Information */}
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <h3 className="font-medium text-gray-900 mb-3">Selected TVDB Entry Details</h3>
+                    <div className="inset p-4">
+                      <SectionHeader title="Selected TheTVDB entry" eyebrow/>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {/* Basic Info */}
                         <div>
-                          <div className="flex items-start space-x-4">
+                          <div className="flex items-start gap-4">
                             <img
                               src={selectedTVDBForManual.image || "/assets/not found.jpg"}
                               alt={selectedTVDBForManual.title}
-                              className="w-20 h-28 object-cover rounded"
+                              className="art w-16"
                               onError={({currentTarget}) => {
                                 currentTarget.onerror = null;
                                 currentTarget.src = "/assets/not found.jpg";
                               }}
                             />
-                            <div className="flex-1">
+                            <div className="flex-1 min-w-0 space-y-1">
                               {(() => {
                                 // Find English translation
                                 const englishTranslation = selectedTVDBForManual.translations?.find((t: any) =>
@@ -1000,17 +1005,17 @@ function SeasonalLinking() {
 
                                 return (
                                   <>
-                                    <h4 className="font-medium text-gray-900">{mainTitle}</h4>
+                                    <p className="font-semibold text-[15px] leading-snug">{mainTitle}</p>
                                     {showOriginal && (
-                                      <p className="text-sm text-gray-600">Original: {originalTitle}</p>
+                                      <p className="text-[13px] text-weeb-fg-secondary">Original: {originalTitle}</p>
                                     )}
                                   </>
                                 );
                               })()}
                               {selectedTVDBForManual.year && (
-                                <p className="text-sm text-gray-600">Year: {selectedTVDBForManual.year}</p>
+                                <p className="text-[13px] text-weeb-fg-muted">Year <span className="num text-weeb-fg-secondary">{selectedTVDBForManual.year}</span></p>
                               )}
-                              <p className="text-xs text-gray-500 mt-1">TVDB ID: {selectedTVDBForManual.id}</p>
+                              <p className="text-[13px] text-weeb-fg-muted">TheTVDB ID <span className="num text-weeb-fg-secondary">{selectedTVDBForManual.id}</span></p>
                             </div>
                           </div>
                         </div>
@@ -1018,12 +1023,12 @@ function SeasonalLinking() {
                         {/* Translations */}
                         {selectedTVDBForManual.translations && selectedTVDBForManual.translations.length > 0 && (
                           <div>
-                            <h5 className="text-sm font-medium text-gray-700 mb-2">Available Translations:</h5>
+                            <p className="field-label">Available translations</p>
                             <div className="space-y-1 max-h-32 overflow-y-auto">
                               {selectedTVDBForManual.translations.map((translation: any, index: number) => (
-                                <div key={index} className="text-xs bg-white rounded px-2 py-1">
-                                  <span className="font-medium text-blue-600">{translation.key?.toUpperCase()}: </span>
-                                  <span className="text-gray-800">{translation.value}</span>
+                                <div key={index} className="text-xs rounded-weeb-sm bg-weeb-bg-elevated px-2 py-1">
+                                  <span className="num text-weeb-fg-muted">{translation.key?.toUpperCase()} </span>
+                                  <span className="text-weeb-fg">{translation.value}</span>
                                 </div>
                               ))}
                             </div>
@@ -1034,7 +1039,7 @@ function SeasonalLinking() {
                       {/* Season/Episode Information */}
                       {tvdbEpisodes?.getEpisodesFromTheTVDB && (
                         <div className="mt-4">
-                          <h5 className="text-sm font-medium text-gray-700 mb-2">Seasons & Episodes:</h5>
+                          <p className="field-label">Seasons and episodes</p>
                           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
                             {tvdbEpisodes.getEpisodesFromTheTVDB.reduce((acc: any[], episode: any) => {
                               const seasonKey = `season-${episode.seasonNumber}`;
@@ -1055,11 +1060,11 @@ function SeasonalLinking() {
                               }
                               return acc;
                             }, []).map((season: any) => (
-                              <div key={season.key} className="bg-white rounded border p-2">
-                                <div className="text-xs font-medium text-gray-900">Season {season.number}</div>
-                                <div className="text-xs text-gray-600">{season.episodeCount} episodes</div>
+                              <div key={season.key} className="rounded-weeb bg-weeb-bg-elevated border border-weeb-border px-2.5 py-2">
+                                <div className="text-xs font-semibold text-weeb-fg">Season <span className="num">{season.number}</span></div>
+                                <div className="text-xs text-weeb-fg-secondary"><span className="num">{season.episodeCount}</span> episodes</div>
                                 {season.firstAired && (
-                                  <div className="text-xs text-gray-500">
+                                  <div className="num text-weeb-fg-muted !text-[11px]">
                                     {format(new Date(season.firstAired), 'MMM yyyy')}
                                   </div>
                                 )}
@@ -1072,13 +1077,14 @@ function SeasonalLinking() {
 
                     {/* Season Selection */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Select Season for This Anime
+                      <label className="field-label" htmlFor="manual-season">
+                        Season for this anime
                       </label>
                       <select
+                        id="manual-season"
                         value={selectedSeasonForManual}
                         onChange={(e) => setSelectedSeasonForManual(parseInt(e.target.value))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                        className="field"
                       >
                         {tvdbEpisodes?.getEpisodesFromTheTVDB?.reduce((acc: number[], episode: any) => {
                           if (!acc.includes(episode.seasonNumber)) {
@@ -1102,7 +1108,7 @@ function SeasonalLinking() {
                   </div>
                 )}
 
-                <div className="flex justify-end space-x-3 pt-4">
+                <div className="flex justify-end gap-2 pt-2">
                   <Button
                     color={ButtonColor.transparent}
                     showLabel={true}
@@ -1112,7 +1118,7 @@ function SeasonalLinking() {
                   <Button
                     color={ButtonColor.green}
                     showLabel={true}
-                    label="Save Link"
+                    label="Save link"
                     onClick={saveManualLink}
                     disabled={!selectedTVDBForManual}
                   />
@@ -1120,8 +1126,8 @@ function SeasonalLinking() {
               </div>
             </div>
           </div>
+          </>
         )}
-      </div>
     </div>
   );
 }

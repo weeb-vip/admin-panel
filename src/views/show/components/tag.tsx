@@ -1,12 +1,13 @@
-import {Link} from "react-router-dom";
+import Chip from "../../../components/Chip";
 
+// A genre/tag pill: the site's Chip at its default size.
 function Tag({ tag, classname }: { tag: string, classname?: string }) {
   return (
-    <span className={`inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 whitespace-nowrap ${classname || ''}`}>
+    <Chip className={classname || ''}>
       {/*<Link to={`/tags/${tag.slug}`}>*/}
         {tag}
       {/*</Link>*/}
-    </span>
+    </Chip>
   )
 }
 

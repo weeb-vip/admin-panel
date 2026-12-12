@@ -4,6 +4,10 @@ import {listRuns, ScrapeRun} from '../../services/api/scrapes'
 import TriggerForm from './TriggerForm'
 import RunsTable from './RunsTable'
 import LogViewer from './LogViewer'
+import PageHeader from '../../components/PageHeader'
+import Panel from '../../components/Panel'
+import Loader from '../../components/Loader'
+import ErrorBanner from '../../components/ErrorBanner'
 
 export default function Scrapes() {
   const queryClient = useQueryClient()
@@ -18,22 +22,26 @@ export default function Scrapes() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Scrapes</h1>
+      <PageHeader title="Scrapes" description="Start a scrape of MyAnimeList or TheTVDB and follow its logs."/>
 
-      <div className="grid gap-6 lg:grid-cols-[24rem_1fr] items-start">
+      <div className="grid gap-6 grid-cols-[minmax(0,1fr)] 2xl:grid-cols-[24rem_minmax(0,1fr)] items-start">
         <TriggerForm onStarted={(run: ScrapeRun) => {
           refresh()
           setSelected(run.name)
         }}/>
 
-        <div className="border border-gray-200 rounded-lg p-4 bg-white overflow-x-auto">
-          <h2 className="text-lg font-semibold mb-2">Recent runs</h2>
-          {runs.isLoading && <p className="text-sm text-gray-500">Loading…</p>}
+        <Panel title="Recent runs" padded={false}
+               actions={runs.isFetching && !runs.isLoading
+                 ? <Loader size="sm" block={false}/>
+                 : undefined}>
+          {runs.isLoading && <Loader/>}
           {runs.isError && (
-            <p className="text-sm text-red-700">Could not load runs: {String((runs.error as Error).message)}</p>
+            <div className="p-4">
+              <ErrorBanner message="Could not load runs" detail={String((runs.error as Error).message)}/>
+            </div>
           )}
           {runs.data && <RunsTable runs={runs.data} selected={selected} onSelect={setSelected}/>}
-        </div>
+        </Panel>
       </div>
 
       {selected && (

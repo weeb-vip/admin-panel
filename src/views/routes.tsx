@@ -1,12 +1,15 @@
-import React from 'react'
+import React, {Suspense} from 'react'
 import {
   BrowserRouter as Router,
   Route, Routes,
 } from 'react-router-dom'
-import Header from "../components/Header";
+import {faCompass} from '@fortawesome/free-solid-svg-icons'
+import Shell from "../layouts/shell";
 import DefaultLayout from "../layouts/default";
 import FullWidthLayout from "../layouts/fullWidth";
 import AuthHandler from "../auth";
+import Loader from "../components/Loader";
+import EmptyState from "../components/EmptyState";
 // import ProtectedAuth from './components/protectedRoute'
 
 export default function App() {
@@ -18,21 +21,27 @@ export default function App() {
   const Users = React.lazy(() => import('./users'))
   return (
     <Router>
-      <Header/>
+      <Shell>
+        <Suspense fallback={<Loader/>}>
+          <Routes>
+            <Route path="/" element={<DefaultLayout><Home/></DefaultLayout>}/>
+            <Route path="/search" element={<DefaultLayout><Search/></DefaultLayout>}/>
+            <Route path="/seasonal" element={<DefaultLayout><SeasonalLinking/></DefaultLayout>}/>
+            <Route path="/scrapes" element={<DefaultLayout><Scrapes/></DefaultLayout>}/>
+            <Route path="/users" element={<DefaultLayout><Users/></DefaultLayout>}/>
+            <Route path="/users/:id" element={<DefaultLayout><Users/></DefaultLayout>}/>
+            <Route path="/show/:id" element={<FullWidthLayout><Show /></FullWidthLayout>}/>
+            <Route path="/show/:id/custom" element={<FullWidthLayout><Show /></FullWidthLayout>}/>
+            <Route path="*" element={
+              <DefaultLayout>
+                <EmptyState size="default" icon={faCompass} heading="Not found"
+                            message="There is no page at this address."/>
+              </DefaultLayout>
+            }/>
+          </Routes>
+        </Suspense>
+      </Shell>
       <AuthHandler/>
-      <main>
-        <Routes>
-          <Route path="/" element={<DefaultLayout><Home/></DefaultLayout>}/>
-          <Route path="/search" element={<DefaultLayout><Search/></DefaultLayout>}/>
-          <Route path="/seasonal" element={<DefaultLayout><SeasonalLinking/></DefaultLayout>}/>
-          <Route path="/scrapes" element={<DefaultLayout><Scrapes/></DefaultLayout>}/>
-          <Route path="/users" element={<DefaultLayout><Users/></DefaultLayout>}/>
-          <Route path="/users/:id" element={<DefaultLayout><Users/></DefaultLayout>}/>
-          <Route path="/show/:id" element={<FullWidthLayout><Show /></FullWidthLayout>}/>
-          <Route path="/show/:id/custom" element={<FullWidthLayout><Show /></FullWidthLayout>}/>
-          <Route path="*" element={<div>Not found</div>}/>
-        </Routes>
-      </main>
     </Router>
   )
 }
