@@ -1,0 +1,2 @@
+/* Last, so a utility can still set layout on a component class. */
+@tailwind utilities;

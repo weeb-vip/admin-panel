@@ -1,5 +1,7 @@
 import {useState} from "react";
 import Button, {ButtonColor} from "../../../../components/Button";
+import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import {faSearch} from "@fortawesome/free-solid-svg-icons";
 
 interface SearchBoxProps {
   callback: (value: string) => void;
@@ -21,7 +23,11 @@ function SearchBox({ callback, defaultValue, className }: SearchBoxProps) {
 
   return (
     <form onSubmit={handleSubmit} className={className}>
-      <input type="text" value={value} onChange={handleChange} className={"px-4 rounded-full p-1 w-full outline-none border border-gray-200 focus:border-gray-400 active:border-gray-400"}/>
+      <div className="ac-wrap">
+        <FontAwesomeIcon icon={faSearch} className="ac-search-icon" aria-hidden="true"/>
+        <input type="search" value={value} onChange={handleChange} aria-label="Search anime"
+               placeholder="Search anime by title" className="ac-input"/>
+      </div>
       <Button color={ButtonColor.blue} showLabel={true} type={"submit"} label={"Search"} onClick={() =>{}}/>
     </form>
 

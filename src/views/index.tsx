@@ -20,6 +20,13 @@ import Button, {ButtonColor} from "../components/Button";
 import {format, parse as ParseDate} from "date-fns";
 import {findSameEntity} from "../services/autolink";
 import {getSafeImageUrl} from "../services/image-utils";
+import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import {faArrowsRotate, faLink} from "@fortawesome/free-solid-svg-icons";
+import PageHeader from "../components/PageHeader";
+import Panel from "../components/Panel";
+import SectionHeader from "../components/SectionHeader";
+import EmptyState from "../components/EmptyState";
+import ErrorBanner from "../components/ErrorBanner";
 
 
 function Index() {
@@ -142,30 +149,30 @@ function Index() {
 
   }
 
+  const tvdbTitle = (show: any) =>
+    show.translations?.find((t: any) => t?.key === "eng")?.value || show.title
+  const seasonEpisodes = theTVDBEpisodes?.getEpisodesFromTheTVDB?.filter(ep => ep.seasonNumber === selectedSeason) || []
+
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        <header className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Anime Link Manager</h1>
-          <p className="text-gray-600">Connect MyAnimeList entries with TheTVDB for episode tracking</p>
-        </header>
+    <div>
+      <PageHeader
+        title="Link to TheTVDB"
+        description="Connect a catalogue entry to its TheTVDB series and season, so its episodes can be tracked."
+      />
 
-        {/* Step-by-step workflow */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          {/* Step 1: Select Anime */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center mb-4">
-              <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold mr-3">
-                1
-              </div>
-              <h2 className="text-xl font-semibold text-gray-900">Select Anime</h2>
-            </div>
-
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Search MyAnimeList
-              </label>
+      {/* Step-by-step workflow */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        {/* Step 1: Select Anime */}
+        <section className="panel" aria-labelledby="step-1">
+          <div className="panel-head justify-start">
+            <span className={`step ${selectedMALAnime.id ? '' : 'is-active'}`}>1</span>
+            <h2 id="step-1" className="panel-title">Select anime</h2>
+          </div>
+          <div className="panel-body space-y-5">
+            <div>
+              <label className="field-label">Search the catalogue</label>
               <Autocomplete
+                placeholder="Search anime"
                 selectedFunction={(value) => {
                   setSelectedMALAnime(value)
                   setSelectedMALAnimeTitle(value.title_en)
@@ -175,13 +182,13 @@ function Index() {
             </div>
 
             {selectedMALAnime.id && (
-              <div className="border-t pt-4">
-                <h3 className="font-medium text-gray-900 mb-3">Selected Anime</h3>
-                <div className="flex space-x-4">
+              <div>
+                <SectionHeader title="Selected anime" eyebrow/>
+                <div className="inset flex gap-4 p-3">
                   <img
                     src={getSafeImageUrl(selectedMALAnime.id, 'weeb')}
                     alt={selectedMALAnime.title_en}
-                    className="w-20 h-28 object-cover rounded"
+                    className="art w-16"
 
                     data-raw-src={getSafeImageUrl(selectedMALAnime.id, 'weeb')}
                     onError={({currentTarget}) => {
@@ -189,12 +196,12 @@ function Index() {
                       currentTarget.src = "/assets/not found.jpg";
                     }}
                   />
-                  <div className="flex-1">
-                    <p className="font-medium text-gray-900">{selectedMALAnime.title_en}</p>
-                    <p className="text-sm text-gray-600">ID: {selectedMALAnime.id}</p>
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <p className="font-semibold text-[15px] leading-snug">{selectedMALAnime.title_en}</p>
+                    <p className="text-[13px] text-weeb-fg-muted">ID <span className="num text-weeb-fg-secondary">{selectedMALAnime.id}</span></p>
                     {selectedMALAnime.start_date && (
-                      <p className="text-sm text-gray-600">
-                        Air Date: {format(new Date(selectedMALAnime.start_date.replace(' +00:00', 'Z').replace(' ', 'T')), 'yyyy-MM-dd')}
+                      <p className="text-[13px] text-weeb-fg-muted">
+                        Aired <span className="num text-weeb-fg-secondary">{format(new Date(selectedMALAnime.start_date.replace(' +00:00', 'Z').replace(' ', 'T')), 'yyyy-MM-dd')}</span>
                       </p>
                     )}
                   </div>
@@ -202,69 +209,53 @@ function Index() {
               </div>
             )}
           </div>
+        </section>
 
-          {/* Step 2: Find TVDB Match */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center mb-4">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mr-3 ${
-                selectedMALAnime.id ? 'bg-blue-600 text-white' : 'bg-gray-300 text-gray-600'
-              }`}>
-                2
-              </div>
-              <h2 className="text-xl font-semibold text-gray-900">Find TVDB Match</h2>
-            </div>
+        {/* Step 2: Find TVDB Match */}
+        <section className="panel" aria-labelledby="step-2">
+          <div className="panel-head justify-start">
+            <span className={`step ${selectedMALAnime.id && !selectedTVDBAnime.id ? 'is-active' : ''}`}>2</span>
+            <h2 id="step-2" className="panel-title">Find the TheTVDB match</h2>
+          </div>
 
+          <div className="panel-body">
             {!selectedMALAnime.id ? (
-              <p className="text-gray-500 italic">Select an anime first to continue</p>
+              <EmptyState icon={faLink} message="Select an anime first to continue."/>
             ) : (
               <>
-                <div className="space-y-4">
-                  <div>
+                <div className="space-y-5">
+                  <div className="space-y-3">
                     <Button
                       color={ButtonColor.blue}
                       showLabel={true}
-                      label="Try Auto-Link"
+                      label="Try auto-link"
                       onClick={attemptAutoLink}
                       disabled={autolinkInProgress}
-                      className="w-full"
+                      loading={autolinkInProgress}
+                      fullWidth
                     />
                     {autolinkInProgress && (
-                      <div className="flex items-center justify-center mt-2 text-sm text-gray-600">
-                        <Loader />
-                        <span className="ml-2">Searching for matching TVDB entry...</span>
-                      </div>
+                      <Loader size="sm" block={false} label="Searching for a matching TheTVDB entry…"/>
                     )}
                     {autolinkResult.status && (
-                      <div className={`mt-2 p-3 rounded-md text-sm ${
-                        autolinkResult.status === 'success'
-                          ? 'bg-green-50 text-green-800 border border-green-200'
-                          : 'bg-red-50 text-red-800 border border-red-200'
-                      }`}>
-                        {autolinkResult.status === 'success' ? (
-                          <div className="space-y-1">
-                            <div className="font-medium">✅ Successfully found a matching TVDB entry!</div>
-                            <div className="text-xs space-y-1 mt-2">
-                              <div><strong>Show:</strong> {autolinkResult.details?.tvdbTitle}</div>
-                              <div><strong>TVDB ID:</strong> {autolinkResult.details?.tvdbId}</div>
-                              <div><strong>Season:</strong> {autolinkResult.details?.season}</div>
-                              <div><strong>Match Method:</strong> {autolinkResult.details?.matchReason}</div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="space-y-1">
-                            <div className="font-medium">❌ Auto-link failed</div>
-                            <div className="text-xs mt-1">
-                              <strong>Reason:</strong> {autolinkResult.details?.matchReason}
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                      autolinkResult.status === 'success' ? (
+                        <ErrorBanner severity="success" message="Found a matching TheTVDB entry">
+                          <dl className="dl !text-xs !gap-y-1 !grid-cols-[6.5rem_1fr]">
+                            <dt>Show</dt><dd>{autolinkResult.details?.tvdbTitle}</dd>
+                            <dt>TheTVDB ID</dt><dd className="num">{autolinkResult.details?.tvdbId}</dd>
+                            <dt>Season</dt><dd className="num">{autolinkResult.details?.season}</dd>
+                            <dt>Matched by</dt><dd>{autolinkResult.details?.matchReason}</dd>
+                          </dl>
+                        </ErrorBanner>
+                      ) : (
+                        <ErrorBanner message="Auto-link failed" detail={autolinkResult.details?.matchReason}/>
+                      )
                     )}
                   </div>
 
-                  <div className="border-t pt-4">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Or search TheTVDB manually
+                  <div className="pt-5 border-t border-weeb-border">
+                    <label className="field-label">
+                      Or search TheTVDB yourself
                     </label>
                     <Search<SearchTheTvdbQuery>
                       selectFunction={(value: TheTvdbAnime) => setSelectedTVDBAnime(value)}
@@ -275,15 +266,15 @@ function Index() {
                             <ComboboxOption
                               key={show.id}
                               value={show}
-                              className="data-[focus]:bg-blue-50 border-b border-gray-100 flex items-center p-3 hover:bg-gray-50 cursor-pointer"
+                              className="combo-option"
                             >
-                              <img src={show.image || "/assets/not found.jpg"} alt={show.title} className="w-12 h-16 object-cover rounded mr-3" />
-                              <div className="flex-1">
-                                <h4 className="font-medium text-gray-900">{show.title}</h4>
-                                <p className="text-sm text-gray-600">{show.year}</p>
+                              <img src={show.image || "/assets/not found.jpg"} alt="" className="art w-10" />
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-sm truncate">{show.title}</p>
+                                <p className="num text-weeb-fg-muted">{show.year}</p>
                                 {show.translations?.map((translation: any) => (
-                                  <p key={translation.key} className="text-xs text-gray-500">
-                                    {translation.key}: {translation.value}
+                                  <p key={translation.key} className="text-xs text-weeb-fg-muted truncate">
+                                    <span className="num">{translation.key}</span> {translation.value}
                                   </p>
                                 ))}
                               </div>
@@ -296,23 +287,21 @@ function Index() {
                 </div>
 
                 {selectedTVDBAnime.id && (
-                  <div className="border-t pt-4 mt-4">
-                    <h3 className="font-medium text-gray-900 mb-3">Selected TVDB Entry</h3>
-                    <div className="flex space-x-4">
+                  <div className="mt-5">
+                    <SectionHeader title="Selected TheTVDB entry" eyebrow/>
+                    <div className="inset flex gap-4 p-3">
                       <img
                         src={selectedTVDBAnime.image || "/assets/not found.jpg"}
                         alt={selectedTVDBAnime.title}
-                        className="w-20 h-28 object-cover rounded"
+                        className="art w-16"
                         onError={({currentTarget}) => {
                           currentTarget.onerror = null;
                           currentTarget.src = "/assets/not found.jpg";
                         }}
                       />
-                      <div className="flex-1">
-                        <p className="font-medium text-gray-900">
-                          {selectedTVDBAnime.translations?.find((t: any) => t?.key === "eng")?.value || selectedTVDBAnime.title}
-                        </p>
-                        <p className="text-sm text-gray-600">ID: {selectedTVDBAnime.id}</p>
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <p className="font-semibold text-[15px] leading-snug">{tvdbTitle(selectedTVDBAnime)}</p>
+                        <p className="text-[13px] text-weeb-fg-muted">ID <span className="num text-weeb-fg-secondary">{selectedTVDBAnime.id}</span></p>
                       </div>
                     </div>
                   </div>
@@ -320,32 +309,32 @@ function Index() {
               </>
             )}
           </div>
-        </div>
-        {/* Step 3: Configure and Save */}
-        {selectedMALAnime.id && selectedTVDBAnime.id && (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
-            <div className="flex items-center mb-6">
-              <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold mr-3">
-                3
-              </div>
-              <h2 className="text-xl font-semibold text-gray-900">Configure and Save Link</h2>
-            </div>
+        </section>
+      </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Step 3: Configure and Save */}
+      {selectedMALAnime.id && selectedTVDBAnime.id && (
+        <section className="panel mb-6" aria-labelledby="step-3">
+          <div className="panel-head justify-start">
+            <span className="step is-active">3</span>
+            <h2 id="step-3" className="panel-title">Choose the season and save</h2>
+          </div>
+
+          <div className="panel-body">
+            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,16rem)_auto_1fr] gap-6 items-end">
               {/* Season Selection */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Select Season
+                <label className="field-label" htmlFor="link-season">
+                  Season
                 </label>
                 {theTVDBEpisodesIsLoading ? (
-                  <div className="flex items-center justify-center h-10">
-                    <Loader />
-                  </div>
+                  <Loader size="sm" block={false}/>
                 ) : (
                   <select
+                    id="link-season"
                     value={selectedSeason}
                     onChange={(event) => setSelectedSeason(parseInt(event.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="field"
                   >
                     {theTVDBEpisodes?.getEpisodesFromTheTVDB?.reduce((acc: number[], episode) => {
                       if (!acc.includes(episode.seasonNumber)) {
@@ -361,126 +350,124 @@ function Index() {
 
               {/* Episode Count Preview */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Episodes in Season {selectedSeason}
-                </label>
-                <div className="text-2xl font-bold text-blue-600">
-                  {theTVDBEpisodes?.getEpisodesFromTheTVDB?.filter(ep => ep.seasonNumber === selectedSeason).length || 0}
+                <span className="field-label">
+                  Episodes in season {selectedSeason}
+                </span>
+                <div className="stat-value">
+                  {seasonEpisodes.length || 0}
                 </div>
               </div>
 
               {/* Save Button */}
-              <div className="flex items-end">
+              <div className="flex sm:justify-end">
                 <Button
                   color={ButtonColor.blue}
                   showLabel={true}
-                  label="Save Link"
+                  label="Save link"
                   onClick={saveLink}
-                  className="w-full h-10"
+                  className="w-full sm:w-auto"
                 />
               </div>
             </div>
+          </div>
 
-            {/* Episodes Preview */}
-            {selectedSeason && theTVDBEpisodes && (
-              <div className="mt-6 border-t pt-6">
-                <h3 className="font-medium text-gray-900 mb-4">Episodes Preview</h3>
-                <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-md">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50 sticky top-0">
-                      <tr>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Episode</th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Air Date</th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                      {theTVDBEpisodes.getEpisodesFromTheTVDB
-                        ?.filter(episode => episode.seasonNumber === selectedSeason)
-                        .map((episode) => {
-                          const airdate = episode.airDate ? ParseDate(episode.airDate, 'yyyy-MM-dd', new Date()) : null
-                          const formattedAirdate = airdate && airdate instanceof Date ? airdate.toDateString() : "TBA"
-
-                          return (
-                            <tr key={episode.episodeNumber} className="hover:bg-gray-50">
-                              <td className="px-4 py-2 text-sm text-gray-900">{episode.episodeNumber}</td>
-                              <td className="px-4 py-2 text-sm text-gray-900">{episode.title}</td>
-                              <td className="px-4 py-2 text-sm text-gray-500">{formattedAirdate}</td>
-                            </tr>
-                          )
-                        })}
-                    </tbody>
-                  </table>
-                </div>
+          {/* Episodes Preview */}
+          {selectedSeason && theTVDBEpisodes && (
+            <div className="border-t border-weeb-border">
+              <div className="px-5 pt-4">
+                <SectionHeader title="Episodes preview" eyebrow/>
               </div>
-            )}
-          </div>
-        )}
-
-        {/* Saved Links Section */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">Saved Links</h2>
-            <div className="flex space-x-3">
-              <Button
-                color={ButtonColor.blue}
-                showLabel={true}
-                label="Sync All"
-                onClick={syncAll}
-              />
-              <Button
-                color={ButtonColor.green}
-                showLabel={true}
-                label="Sync IDs"
-                onClick={syncAllIDs}
-              />
-            </div>
-          </div>
-
-          {savedLinksIsLoading ? (
-            <div className="flex items-center justify-center h-32">
-              <Loader />
-            </div>
-          ) : savedLinks?.getSavedLinks?.length === 0 ? (
-            <div className="text-center text-gray-500 py-12">
-              <p className="text-lg mb-2">No links saved yet</p>
-              <p className="text-sm">Create your first anime link above to get started!</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">MAL ID</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">TVDB ID</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Season</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {savedLinks?.getSavedLinks?.map((link) => (
-                    <tr key={link.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 text-sm font-medium text-gray-900">{link.name}</td>
-                      <td className="px-6 py-4 text-sm text-gray-500">{link.animeID}</td>
-                      <td className="px-6 py-4 text-sm text-gray-500">{link.thetvdbID}</td>
-                      <td className="px-6 py-4 text-sm text-gray-500">{link.season}</td>
-                      <td className="px-6 py-4 text-sm text-gray-500">
-                        <Button
-                          color={ButtonColor.blue}
-                          showLabel={true}
-                          label="Sync"
-                          onClick={() => querySyncLink().queryFn(link.id)}
-                        />
-                      </td>
+              <div className="max-h-72 overflow-y-auto">
+                <table className="data-table data-table--sticky">
+                  <thead>
+                    <tr>
+                      <th className="w-20">Episode</th>
+                      <th>Title</th>
+                      <th>Air date</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {seasonEpisodes.map((episode) => {
+                        const airdate = episode.airDate ? ParseDate(episode.airDate, 'yyyy-MM-dd', new Date()) : null
+                        const formattedAirdate = airdate && airdate instanceof Date ? airdate.toDateString() : "TBA"
+
+                        return (
+                          <tr key={episode.episodeNumber}>
+                            <td className="num">{episode.episodeNumber}</td>
+                            <td>{episode.title}</td>
+                            <td className="num text-weeb-fg-secondary whitespace-nowrap">{formattedAirdate}</td>
+                          </tr>
+                        )
+                      })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
-        </div>
-      </div>
+        </section>
+      )}
+
+      {/* Saved Links Section */}
+      <Panel
+        title={<>Saved links {savedLinks?.getSavedLinks && <span className="chip chip--sm chip--mono ml-2 align-middle">{savedLinks.getSavedLinks.length.toLocaleString()}</span>}</>}
+        padded={false}
+        actions={
+          <>
+            <Button
+              color={ButtonColor.blue}
+              showLabel={true}
+              label="Sync all"
+              onClick={syncAll}
+              icon={<FontAwesomeIcon icon={faArrowsRotate}/>}
+            />
+            <Button
+              color={ButtonColor.transparent}
+              showLabel={true}
+              label="Sync IDs"
+              onClick={syncAllIDs}
+            />
+          </>
+        }
+      >
+        {savedLinksIsLoading ? (
+          <Loader/>
+        ) : savedLinks?.getSavedLinks?.length === 0 ? (
+          <EmptyState icon={faLink} heading="No links saved yet" message="Create your first link above to get started."/>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Anime ID</th>
+                  <th>TheTVDB ID</th>
+                  <th>Season</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {savedLinks?.getSavedLinks?.map((link) => (
+                  <tr key={link.id}>
+                    <td className="font-medium">{link.name}</td>
+                    <td className="num text-weeb-fg-secondary">{link.animeID}</td>
+                    <td className="num text-weeb-fg-secondary">{link.thetvdbID}</td>
+                    <td className="num text-weeb-fg-secondary">{link.season}</td>
+                    <td className="text-right">
+                      <Button
+                        color={ButtonColor.transparent}
+                        showLabel={true}
+                        label="Sync"
+                        size="xs"
+                        onClick={() => querySyncLink().queryFn(link.id)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
     </div>
   );
 }

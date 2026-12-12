@@ -1,89 +1,83 @@
-import Button, {ButtonColor} from "../Button";
-import Search from "../Search";
-import {searchResult} from "../../services/api/search";
-import api from "../../services/api";
-import {Link, useNavigate} from "react-router-dom";
-import {useFlags} from "flagsmith/react";
-import {autocomplete, getAlgoliaResults} from '@algolia/autocomplete-js';
-import {
-  InstantSearch,
-  Configure,
-  Hits,
-  SearchBox,
-  Panel,
-  RefinementList,
-  Pagination,
-  Highlight, connectSearchBox, Snippet,
-} from 'react-instantsearch-dom';
-import algoliasearch from "algoliasearch/lite";
-import React, {useState} from "react";
-import Autocomplete from "../Autocomplete";
-import {useLoggedInStore, useLoginModalStore} from "../../services/globalstore";
+import React from 'react'
+import {useNavigate} from 'react-router-dom'
+import {FontAwesomeIcon} from '@fortawesome/react-fontawesome'
+import {faBars, faRightFromBracket, faUser} from '@fortawesome/free-solid-svg-icons'
+import Autocomplete from '../Autocomplete'
+import {useLoggedInStore, useLoginModalStore} from '../../services/globalstore'
+import {useSession} from '../AdminGuard'
+import {ADMIN_ROLE} from '../../services/api/admin'
+import {hasRole} from '../../services/session'
 
-function Header() {
-  // @ts-ignore
-  const loggedIn = useLoggedInStore((state) => state.isLoggedIn);
-  const flags = useFlags(['algolia_search']);
-  const navigate = useNavigate()
-  // @ts-ignore
-  const openModalLogin = useLoginModalStore((state) => state.openLogin);
-  // @ts-ignore
-  const openModalRegister = useLoginModalStore((state) => state.openRegister);
-  // @ts-ignore
-  return (
-    <>
-      <div className="flex flex-row items-center justify-between p-2 bg-white-800 border-b border-gray-200">
-        <div className="flex flex-row items-center space-x-4">
-          <Link to={"/"}>
-            <div className="flex flex-row items-center justify-center">
-              <img src="https://cdn.weeb.vip/images/logo6-rev-sm_sm.png" alt="logo"
-                   style={{width: '60px', height: '60px'}}/>
-            </div>
-          </Link>
-          <span className="text-xl font-normal">Anime</span>
-          <Link to={"/seasonal"} className="text-blue-600 hover:text-blue-800 font-medium">
-            Seasonal Linking
-          </Link>
-          <Link to={"/scrapes"} className="text-blue-600 hover:text-blue-800 font-medium">
-            Scrapes
-          </Link>
-          <Link to={"/users"} className="text-blue-600 hover:text-blue-800 font-medium">
-            Users
-          </Link>
-        </div>
-        <div className="flex flex-row items-center space-x-4">
-
-          <div className={'relative'}>
-            <Autocomplete
-              selectedFunction={(item) => navigate(`/show/${item.id ? encodeURIComponent(item.id) : ''}`)}
-            />
-          </div>
-
-          {!loggedIn ? (<>
-            <Button color={ButtonColor.blue} showLabel={true} label={"Login"} onClick={() => {
-              openModalLogin()
-            }} icon={null}/>
-            <Button color={ButtonColor.transparent} showLabel={true} label={"Register"} onClick={() => {
-              openModalRegister()
-            }} icon={null}/>
-          </>) : (<>
-            <Link to={"/profile"}>
-              <Button color={ButtonColor.blue} showLabel={true} label={"Profile"} onClick={() => {
-              }} icon={null}/>
-            </Link>
-            <Button color={ButtonColor.transparent} showLabel={true} label={"Logout"} onClick={() => {
-              localStorage.removeItem("authToken");
-              localStorage.removeItem("refreshToken");
-              // @ts-ignore
-              useLoggedInStore.getState().logout();
-              navigate("/")
-            }} icon={null}/>
-          </>)}
-        </div>
-      </div>
-    </>
-  )
+interface HeaderProps {
+  menuOpen: boolean
+  onMenu: () => void
 }
 
+// The top bar: weeb-frontend's Header (.nav) recipe -- sticky, 60px, bar
+// glass -- holding the anime search and who is signed in.
+function Header({menuOpen, onMenu}: HeaderProps) {
+  // @ts-ignore
+  const loggedIn = useLoggedInStore((state) => state.isLoggedIn)
+  const session = useSession()
+  const navigate = useNavigate()
+  // @ts-ignore
+  const openModalLogin = useLoginModalStore((state) => state.openLogin)
+  // @ts-ignore
+  const openModalRegister = useLoginModalStore((state) => state.openRegister)
+
+  const logout = () => {
+    localStorage.removeItem('authToken')
+    localStorage.removeItem('refreshToken')
+    // @ts-ignore
+    useLoggedInStore.getState().logout()
+    navigate('/')
+  }
+
+  const isAdmin = hasRole(session, ADMIN_ROLE)
+
+  return (
+    <header className="adm-topbar">
+      <button type="button" className="btn btn-plain btn--icon adm-menu-btn" style={{width: 40, height: 40}}
+              onClick={onMenu} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="adm-sidebar">
+        <FontAwesomeIcon icon={faBars} className="text-base"/>
+      </button>
+
+      <div className="adm-topbar-search" role="search">
+        <Autocomplete
+          placeholder="Search anime"
+          selectedFunction={(item) => navigate(`/show/${item.id ? encodeURIComponent(item.id) : ''}`)}
+        />
+      </div>
+
+      <div className="adm-topbar-right">
+        {!loggedIn ? (
+          <>
+            <button type="button" className="btn btn-accent btn--sm" onClick={() => openModalLogin()}>
+              Log in
+            </button>
+            <button type="button" className="btn btn-ghost btn--sm hidden min-[801px]:inline-flex"
+                    onClick={() => openModalRegister()}>
+              Register
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="adm-user" title={session?.userId ?? undefined}>
+              <span className="adm-avatar" aria-hidden="true"><FontAwesomeIcon icon={faUser}/></span>
+              <span className="adm-user-text">
+                <span className="adm-user-name">{isAdmin ? 'Admin' : 'Signed in'}</span>
+                {session?.userId && <span className="adm-user-sub">{session.userId}</span>}
+              </span>
+            </div>
+            <button type="button" className="btn btn-ghost btn--xs" onClick={logout} aria-label="Log out">
+              <FontAwesomeIcon icon={faRightFromBracket}/>
+              <span className="hidden min-[801px]:inline">Log out</span>
+            </button>
+          </>
+        )}
+      </div>
+    </header>
+  )
+}
 
 export {Header as default}

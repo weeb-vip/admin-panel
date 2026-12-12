@@ -1,7 +1,10 @@
-// react functional component with children
-import {Fragment} from "react";
-import {Dialog, Transition} from "@headlessui/react";
-import Button, {ButtonColor} from "../Button";
+import React from 'react'
+import {Dialog, DialogPanel, DialogTitle} from '@headlessui/react'
+import Button, {ButtonColor} from '../Button'
+
+// weeb-frontend's Modal (primitives/Modal): the overlay backdrop, a dialog card
+// on the elevated ground, a close button at the top right. headlessui still
+// owns the focus trap, Escape and the portal.
 
 export interface ModalProps {
   title: string
@@ -12,48 +15,40 @@ export interface ModalProps {
     label: string
     onClick: () => void
   }[]
+  // `sm` is a form; `md` a list; `lg` something you work inside.
+  size?: 'sm' | 'md' | 'lg'
 
   className?: string
 }
 
-export default function Modal({children, title, isOpen, closeFn, options, className}: ModalProps) {
-
+export default function Modal({children, title, isOpen, closeFn, options, size = 'sm', className}: ModalProps) {
   return (
-    <Transition appear show={isOpen} as={Fragment}>
-
-      <Dialog as="div" className="fixed z-10" onClose={closeFn}>
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-300"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-200"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className={`fixed inset-0 bg-black bg-opacity-25 ${className || ''}`}/>
-        </Transition.Child>
-
-        <div className="fixed inset-0 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4 text-center">
-            <Dialog.Panel
-              className="transform overflow-hidden rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all">
-              <Dialog.Title>{title}</Dialog.Title>
-              <div className="flex justify-between flex-col flex-no-wrap">
-                <div className="mt-2">
-                  {children}
-                </div>
-                <div className="flex justify-end mt-4">
-                  {options && options.map((option, index) => (
-                    <Button key={index} color={ButtonColor.blue} label={option.label} showLabel
-                            onClick={option.onClick}/>
-                  ))}
-                </div>
-              </div>
-            </Dialog.Panel>
-          </div>
-        </div>
-      </Dialog>
-    </Transition>
+    <Dialog open={isOpen} onClose={closeFn} className="relative">
+      <div className="weeb-overlay-backdrop weeb-modal-backdrop" aria-hidden="true"/>
+      <div className="weeb-modal-container">
+        <DialogPanel
+          className={`weeb-modal-card weeb-floating weeb-floating--dialog weeb-modal-card--${size} ${className || ''}`}>
+          <button type="button" className="weeb-modal-close" onClick={closeFn} aria-label="Close modal">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                 strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+          {title
+            ? <DialogTitle className="weeb-modal-title">{title}</DialogTitle>
+            : <DialogTitle className="sr-only">Dialog</DialogTitle>}
+          <div>{children}</div>
+          {options && options.length > 0 && (
+            <div className="flex justify-end gap-2 mt-5">
+              {options.map((option, index) => (
+                <Button key={index} color={ButtonColor.blue} label={option.label} showLabel
+                        onClick={option.onClick}/>
+              ))}
+            </div>
+          )}
+        </DialogPanel>
+      </div>
+    </Dialog>
   )
 }

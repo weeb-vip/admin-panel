@@ -86,47 +86,60 @@ export default function LoginRegisterModal({ closeFn }: LoginRegisterModalProps)
     }
   };
 
+  const title = !isRegisterState ? 'Login' : 'Register'
+
   return (
-    <div className="w-full max-w-md mx-auto p-6 bg-white">
-      <h2 className="text-3xl font-semibold mb-6">{!isRegisterState ? 'Login' : 'Register'}</h2>
+    <div className="weeb-auth-modal">
+      <div className="auth-header">
+        <div className="auth-logo-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 22 22" fill="none">
+            <path d="M4 5L8.5 16L11 10L13.5 16L18 5" stroke="white" strokeWidth="2.2" strokeLinecap="round"
+                  strokeLinejoin="round"/>
+            <circle cx="11" cy="11" r="1.2" fill="white" opacity="0.7"/>
+          </svg>
+        </div>
+        <h2 className="auth-title">{title}</h2>
+        <p className="auth-subtitle">weeb.vip admin</p>
+      </div>
 
-      <form onSubmit={handleSubmit}>
-
-
-        <div className="mb-4">
-          <label className="block text-sm font-medium mb-1">Email</label>
+      <form onSubmit={handleSubmit} className="auth-form">
+        <div className="weeb-form-field">
+          <label className="weeb-form-label" htmlFor="auth-username">Email</label>
           <input
+            id="auth-username"
             name="username"
             type="text"
             value={formData.username}
             onChange={handleChange}
             placeholder={!isRegisterState ? 'Enter your username or email' : 'Enter your weeb username'}
-            className="w-full px-4 py-2 border rounded-full focus:outline-none focus:ring-2 focus:ring-blue-400"
+            className="weeb-form-input"
           />
         </div>
 
-        <div className="mb-4">
-          <label className="block text-sm font-medium mb-1">Password</label>
+        <div className="weeb-form-field">
+          <label className="weeb-form-label" htmlFor="auth-password">Password</label>
           <input
+            id="auth-password"
             name="password"
             type="password"
             value={formData.password}
             onChange={handleChange}
             placeholder="Enter your password"
-            className="w-full px-4 py-2 border rounded-full focus:outline-none focus:ring-2 focus:ring-blue-400"
+            className="weeb-form-input"
           />
         </div>
 
         {isRegisterState && (
-          <div className="mb-4">
-            <label className="block text-sm font-medium mb-1">Password</label>
+          <div className="weeb-form-field">
+            <label className="weeb-form-label" htmlFor="auth-confirm">Password</label>
             <input
+              id="auth-confirm"
               name="confirmPassword"
               type="password"
               value={formData.confirmPassword}
               onChange={handleChange}
               placeholder="Enter your password again"
-              className="w-full px-4 py-2 border rounded-full focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="weeb-form-input"
             />
           </div>
         )}
@@ -137,29 +150,18 @@ export default function LoginRegisterModal({ closeFn }: LoginRegisterModalProps)
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full py-2 mb-6 text-white rounded-full bg-blue-500 hover:bg-blue-600 transition"
+          className="btn btn-accent btn--full auth-submit"
         >
-          {!isRegisterState ? 'Login' : 'Register'}
+          {title}
         </button>
       </form>
 
-      {/*
-      <hr className="mb-6" />
-
-      <button className="w-full flex items-center justify-center gap-2 py-2 border rounded-full hover:bg-gray-100 transition">
-        <svg className="w-5 h-5 text-gray-600" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M21.35 11.1H12v2.8h5.35c-.4 2.1-2.25 3.6-4.35 3.6a4.39 4.39 0 0 1-4.39-4.4 4.39 4.39 0 0 1 4.39-4.4c1.2 0 2.28.45 3.12 1.2l2.1-2.1A7.18 7.18 0 0 0 12 5.2c-3.97 0-7.2 3.23-7.2 7.2S8.03 19.6 12 19.6c3.78 0 6.95-2.88 7.35-6.5z"/>
-        </svg>
-        Sign in with Google
-      </button>
-      */}
-
-      <div className="mt-6 text-center text-sm text-gray-600">
+      <div className="auth-toggle">
         {!isRegisterState ? "Don't have an account?" : "Already have an account?"}{' '}
         <button
           type="button"
           onClick={() => setIsRegisterState(!isRegisterState)}
-          className="text-blue-500 hover:underline"
+          className="link"
         >
           {!isRegisterState ? 'Register' : 'Login'}
         </button>

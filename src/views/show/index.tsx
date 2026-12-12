@@ -11,6 +11,8 @@ import Tabs from "../../components/Tabs";
 import Artworks from "./components/Artworks";
 import Characters from "./components/Characters";
 import Trailers from "./components/Trailers";
+import Chip from "../../components/Chip";
+import SectionHeader from "../../components/SectionHeader";
 
 function formatUpdatedAt(date?: string): string {
     if (!date) {
@@ -39,13 +41,13 @@ function Index() {
 
 
     return (
-        <div className="flex flex-col min-h-screen">
+        <div className="flex flex-col min-h-full">
 
             <>
                 {showIsLoading && !show ? <Loader/> : (
                     <>
-                        <div className="relative flex flex-col lg:flex-row p-10 text-white overflow-hidden">
-                            <div className={"absolute top-0 left-0 bottom-0 right-0"} style={{
+                        <div className="relative isolate overflow-hidden">
+                            <div className={"absolute inset-0"} aria-hidden="true" style={{
                                 // @ts-ignore
                                 backgroundImage: `url(${global.config.api_host}/show/anime/anidb/series/${show.anime.anidbid}/fanart)`,
                                 backgroundSize: 'cover',
@@ -53,55 +55,60 @@ function Index() {
                                 filter: 'blur(8px)',
                                 zIndex: -1,
                                 transform: 'scale(1.1)',
-                                backgroundColor: 'rgba(0,0,0,0.5)',
-                                backgroundBlendMode: 'darken'
+                                backgroundColor: 'var(--weeb-bg-elevated)',
                             }}/>
-                            <div className="flex flex-col px-4 m-y-auto lg:mr-16">
-                                {/* @ts-ignore */}
-                                <img src={`https://cdn.weeb.vip/weeb/${id}`}
-                                     alt={show?.anime?.titleEn || ''}
-                                     className={"max-w-none"}
-                                     style={{height: '322px', width: '225px'}}
-                                     onError={({currentTarget}) => {
-                                         currentTarget.onerror = null; // prevents looping
-                                         currentTarget.src = "/assets/not found.jpg";
-                                     }}
-                                />
-                            </div>
-                            <div className="flex flex-col space-y-2 p-2">
-                                <h1
-                                    className="text-3xl font-bold"
-                                >{show?.anime.titleEn}</h1>
-                                <div className={"flex flex-row flex-wrap space-x-4 space-y-4 space-x-reverse pb-4"}>
-                                    <div className={"hidden -ml-4"}></div>
-                                    <span>{`${formatUpdatedAt(show?.anime.updatedAt)}`}</span>
-                                    <span>{show?.anime.broadcast || "unknown"}</span>
-                                    {/*<Tag tag={show.score.toString()}/>*/}
-                                    <span>{show?.anime.endDate ? "finished" : "ongoing"}</span>
-                                    { /* network */}
-                                    {show?.anime.broadcast && (
-                                        <span>{show?.anime.broadcast || "unknown"}</span>
-                                    )
-                                    }
-                                    {/*{show..map((network) => (*/}
-                                    {/*  <Tag tag={network.name}/>*/}
-                                    {/*))}*/}
+                            {/* The site's key-art scrims: dim the art so the panel stands on it. */}
+                            <div className="weeb-scrim-nav h-40" style={{zIndex: -1}} aria-hidden="true"/>
+                            <div className="weeb-scrim-fade h-2/3" style={{zIndex: -1}} aria-hidden="true"/>
+                            <div className="flex flex-col md:flex-row gap-6 lg:gap-10 px-4 py-8 sm:px-[var(--weeb-section-px)] sm:py-10">
+                                <div className="flex-shrink-0">
+                                    {/* @ts-ignore */}
+                                    <img src={`https://cdn.weeb.vip/weeb/${id}`}
+                                         alt={show?.anime?.titleEn || ''}
+                                         className={"art w-40 sm:w-[225px] rounded-weeb-lg shadow-weeb-poster"}
+                                         onError={({currentTarget}) => {
+                                             currentTarget.onerror = null; // prevents looping
+                                             currentTarget.src = "/assets/not found.jpg";
+                                         }}
+                                    />
                                 </div>
-                                <p>{show?.anime.description}</p>
-                                {/*<Options show={show} type={type} id={id}/>*/}
+                                <div className="weeb-panel flex flex-col gap-4 p-5 sm:p-6 min-w-0 self-end max-w-3xl">
+                                    <h1 className="page-title">{show?.anime.titleEn}</h1>
+                                    <div className={"flex flex-row flex-wrap gap-2"}>
+                                        <Chip size="sm" mono>{`${formatUpdatedAt(show?.anime.updatedAt)}`}</Chip>
+                                        <Chip size="sm">{show?.anime.broadcast || "unknown"}</Chip>
+                                        {/*<Tag tag={show.score.toString()}/>*/}
+                                        <Chip size="sm" dot tone={show?.anime.endDate ? 'neutral' : 'green'}>
+                                            {show?.anime.endDate ? "finished" : "ongoing"}
+                                        </Chip>
+                                        { /* network */}
+                                        {show?.anime.broadcast && (
+                                            <Chip size="sm">{show?.anime.broadcast || "unknown"}</Chip>
+                                        )
+                                        }
+                                        {/*{show..map((network) => (*/}
+                                        {/*  <Tag tag={network.name}/>*/}
+                                        {/*))}*/}
+                                    </div>
+                                    <p className="text-sm leading-relaxed text-weeb-fg-secondary max-w-[70ch]">{show?.anime.description}</p>
+                                    {/*<Options show={show} type={type} id={id}/>*/}
 
-                                <h2 className="text-xl font-bold pt-4">Tags</h2>
-                                <div className={"flex flex-row flex-wrap space-x-4 space-y-4 space-x-reverse"}>
-                                    <div className={"hidden -ml-4"}></div>
-                                    {show?.anime.tags?.map((tag: string) => (
-                                        <Tag tag={`${tag}`}/>
-                                    ))}
+                                    {show?.anime.tags && show.anime.tags.length > 0 && (
+                                        <div>
+                                            <SectionHeader title="Tags" eyebrow as="h2"/>
+                                            <div className={"flex flex-row flex-wrap gap-2"}>
+                                                {show?.anime.tags?.map((tag: string) => (
+                                                    <Tag key={tag} tag={`${tag}`}/>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
-                        <div className="flex flex-col flex-grow bg-slate-300 px-16 py-8">
+                        <div className="flex flex-col flex-grow px-4 py-6 sm:px-[var(--weeb-section-px)] sm:py-8">
                             <Tabs tabs={["Episodes", "Characters", "Trailers", "Artworks"]} defaultTab={"Episodes"}>
-                                <div className="flex flex-row space-x-2 p-10 bg-slate-300 flex-grow">
+                                <div className="flex flex-col pt-6 flex-grow">
                                   <>
                                     {show?.anime.episodes && (
                                       <Tables episodes={show?.anime?.episodes}/>

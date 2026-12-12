@@ -6,6 +6,13 @@ import {errorCode, listAccounts, PAGE_SIZE} from '../../services/api/admin'
 import UsersTable from './UsersTable'
 import UserDetail from './UserDetail'
 import Pagination from './Pagination'
+import {FontAwesomeIcon} from '@fortawesome/react-fontawesome'
+import {faMagnifyingGlass, faUsers} from '@fortawesome/free-solid-svg-icons'
+import PageHeader from '../../components/PageHeader'
+import Panel from '../../components/Panel'
+import Loader from '../../components/Loader'
+import ErrorBanner from '../../components/ErrorBanner'
+import EmptyState from '../../components/EmptyState'
 
 function useDebounced<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value)
@@ -66,56 +73,54 @@ function UsersPage() {
 
   return (
     <>
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold">Users</h1>
-            <p className="text-sm text-gray-500 mt-1">Accounts, newest first. Select one to manage it.</p>
-          </div>
+      <PageHeader
+        title="Users"
+        description="Accounts, newest first. Select one to manage it."
+        actions={
           <div className="w-full sm:w-80">
-            <label htmlFor="user-search" className="block text-xs font-medium text-gray-600 mb-1">
+            <label htmlFor="user-search" className="field-label">
               Search by username or email
             </label>
-            <input id="user-search" type="search" value={input} onChange={(e) => setInput(e.target.value)}
-                   placeholder="e.g. alice or alice@example.com" autoComplete="off"
-                   className="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
-          </div>
-        </div>
-
-        <div className="border border-gray-200 rounded-lg bg-white">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-            <h2 className="text-lg font-semibold">
-              Accounts
-              {data && <span className="ml-2 text-sm font-normal text-gray-500">{data.total.toLocaleString()}</span>}
-            </h2>
-            {accounts.isFetching && !accounts.isLoading && <span className="text-xs text-gray-400">Updating…</span>}
-          </div>
-
-          {accounts.isLoading && <p className="text-sm text-gray-500 p-4">Loading…</p>}
-          {accounts.isError && (
-            <div className="p-4">
-              <p className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800">
-                Could not load accounts: {(accounts.error as Error).message}
-                <button className="ml-3 text-red-900 underline" onClick={() => accounts.refetch()}>Try again</button>
-              </p>
+            <div className="field-wrap">
+              <FontAwesomeIcon icon={faMagnifyingGlass} className="field-icon" aria-hidden="true"/>
+              <input id="user-search" type="search" value={input} onChange={(e) => setInput(e.target.value)}
+                     placeholder="e.g. alice or alice@example.com" autoComplete="off"
+                     className="field has-icon"/>
             </div>
-          )}
-          {data && data.items.length === 0 && !stale && (
-            <p className="text-sm text-gray-500 p-4">
-              {q ? <>No accounts match <span className="font-medium text-gray-700">“{q}”</span>.</> : 'No accounts yet.'}
-            </p>
-          )}
-          {data && data.items.length > 0 && (
-            <>
-              <div className={`overflow-x-auto transition-opacity ${stale ? 'opacity-60' : ''}`} aria-busy={stale}>
-                <UsersTable accounts={data.items} selectedId={selectedId ?? null} onSelect={open}/>
-              </div>
-              <Pagination page={data.page || page} pages={pages} total={data.total} limit={data.limit || PAGE_SIZE}
-                          shown={data.items.length} onPage={setPage}/>
-            </>
-          )}
-        </div>
-      </div>
+          </div>
+        }
+      />
+
+      <Panel
+        padded={false}
+        className="overflow-hidden"
+        title={<>Accounts{data && <span className="chip chip--sm chip--mono ml-2 align-middle">{data.total.toLocaleString()}</span>}</>}
+        actions={accounts.isFetching && !accounts.isLoading
+          ? <Loader size="sm" block={false} label="Updating…"/>
+          : undefined}
+      >
+        {accounts.isLoading && <Loader/>}
+        {accounts.isError && (
+          <div className="p-4">
+            <ErrorBanner message="Could not load accounts" detail={(accounts.error as Error).message}
+                         onRetry={() => accounts.refetch()}/>
+          </div>
+        )}
+        {data && data.items.length === 0 && !stale && (
+          <EmptyState icon={faUsers}
+                      heading={q ? 'No matches' : 'No accounts yet'}
+                      message={q ? <>No accounts match <span className="text-weeb-fg">“{q}”</span>.</> : undefined}/>
+        )}
+        {data && data.items.length > 0 && (
+          <>
+            <div className={`overflow-x-auto transition-opacity ${stale ? 'opacity-60' : ''}`} aria-busy={stale}>
+              <UsersTable accounts={data.items} selectedId={selectedId ?? null} onSelect={open}/>
+            </div>
+            <Pagination page={data.page || page} pages={pages} total={data.total} limit={data.limit || PAGE_SIZE}
+                        shown={data.items.length} onPage={setPage}/>
+          </>
+        )}
+      </Panel>
 
       {selectedId && <UserDetail id={selectedId} onClose={close}/>}
     </>

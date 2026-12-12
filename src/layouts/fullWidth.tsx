@@ -4,12 +4,12 @@ interface FullWidthLayoutProps {
   children: React.ReactNode;
 }
 
-function FullWidthLayout({ children }: FullWidthLayoutProps) {
+function FullWidthLayout({children}: FullWidthLayoutProps) {
   return (
-    <div className={"w-full"}>
+    <div className="adm-content adm-content--full">
       {children}
     </div>
   );
 }
 
-export { FullWidthLayout as default };
+export {FullWidthLayout as default};

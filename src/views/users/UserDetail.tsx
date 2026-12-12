@@ -16,6 +16,9 @@ import {
   setDisabled,
 } from '../../services/api/admin'
 import {formatCreated, RoleBadges, StatusBadge, VerifiedMark} from './UsersTable'
+import ErrorBanner from '../../components/ErrorBanner'
+import Loader from '../../components/Loader'
+import SectionHeader from '../../components/SectionHeader'
 
 type Action = 'grant' | 'revoke' | 'disable' | 'enable' | 'verify' | 'reset'
 
@@ -171,29 +174,29 @@ export default function UserDetail({id, onClose}: Props) {
   ) => {
     const confirm = action && confirming === action ? CONFIRM[action] : undefined
     return (
-      <div key={key} className="py-3 border-b border-gray-100 last:border-b-0">
+      <div key={key} className="py-3.5 border-b border-weeb-border last:border-b-0">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-sm font-medium text-gray-900">{title}</div>
-            <div className="text-xs text-gray-500 mt-0.5">{description}</div>
+            <div className="text-sm font-semibold text-weeb-fg">{title}</div>
+            <div className="text-xs text-weeb-fg-muted mt-0.5 leading-relaxed">{description}</div>
           </div>
           {action && !confirm && (
-            <Button color={color} showLabel label={busy === action ? 'Working…' : label}
+            <Button color={color} showLabel label={busy === action ? 'Working…' : label} size="xs"
                     disabled={mutation.isLoading} onClick={() => run(action)}
-                    className={`shrink-0 whitespace-nowrap ${color === ButtonColor.transparent ? '!border-gray-300' : ''}`}/>
+                    className="shrink-0"/>
           )}
         </div>
         {confirm && action && (
-          <div className={`mt-2 rounded-md border p-3 text-sm ${confirm.color === ButtonColor.red ? 'bg-red-50 border-red-200 text-red-900' : 'bg-blue-50 border-blue-200 text-blue-900'}`}
-               role="group" aria-label={`Confirm: ${label}`}>
-            <p>{confirm.prompt}</p>
-            <div className="flex flex-wrap gap-2 mt-2">
-              <Button color={confirm.color} showLabel label={busy === action ? 'Working…' : confirm.label}
+          <ErrorBanner className="mt-3" role="group" ariaLabel={`Confirm: ${label}`} showIcon={false}
+                       severity={confirm.color === ButtonColor.red ? 'error' : 'info'}
+                       message={<span className="font-normal text-weeb-fg">{confirm.prompt}</span>}>
+            <div className="flex flex-wrap gap-2">
+              <Button color={confirm.color} showLabel label={busy === action ? 'Working…' : confirm.label} size="xs"
                       disabled={mutation.isLoading} onClick={() => run(action)}/>
               <Button color={ButtonColor.transparent} showLabel label="Never mind" disabled={mutation.isLoading}
-                      onClick={() => setConfirming(null)} className="!border-gray-300 bg-white"/>
+                      size="xs" onClick={() => setConfirming(null)}/>
             </div>
-          </div>
+          </ErrorBanner>
         )}
       </div>
     )
@@ -202,71 +205,76 @@ export default function UserDetail({id, onClose}: Props) {
   const code = errorCode(account.error)
 
   return (
-    <div className="fixed inset-0 z-20 flex justify-end">
-      <div className="absolute inset-0 bg-black bg-opacity-25" onClick={onClose} aria-hidden="true"/>
-      <aside role="dialog" aria-modal="true" aria-labelledby="user-detail-title"
-             className="relative w-full max-w-md h-full bg-white shadow-xl overflow-y-auto">
-        <div className="sticky top-0 bg-white flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-200">
-          <div className="min-w-0">
-            <h2 id="user-detail-title" className="text-lg font-semibold truncate">
-              {a?.username ?? 'Account'}
-              {isSelf && <span className="ml-2 align-middle text-xs font-medium text-gray-500">(you)</span>}
-            </h2>
-            {a && <div className="text-xs text-gray-500 font-mono truncate" title={a.id}>{a.id}</div>}
+    <div className="fixed inset-0 flex justify-end" style={{zIndex: 'var(--weeb-z-modal)'}}>
+      <div className="weeb-overlay-backdrop" onClick={onClose} aria-hidden="true"/>
+      <aside role="dialog" aria-modal="true" aria-labelledby="user-detail-title" className="sheet">
+        <div className="sheet-head">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="adm-avatar" aria-hidden="true">
+              {a ? a.username.slice(0, 1).toUpperCase() : ''}
+            </span>
+            <div className="min-w-0">
+              <h2 id="user-detail-title" className="text-[15px] font-semibold leading-snug truncate">
+                {a?.username ?? 'Account'}
+                {isSelf && <span className="ml-2 align-middle text-xs font-medium text-weeb-fg-muted">(you)</span>}
+              </h2>
+              {a && <div className="num !text-[11px] text-weeb-fg-muted truncate" title={a.id}>{a.id}</div>}
+            </div>
           </div>
-          <button ref={closeRef} onClick={onClose} aria-label="Close"
-                  className="shrink-0 w-8 h-8 rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800 text-xl leading-none">
-            ×
+          <button ref={closeRef} onClick={onClose} aria-label="Close" className="weeb-modal-close !static shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                 strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
           </button>
         </div>
 
-        <div className="px-5 py-4 space-y-5">
-          {account.isLoading && <p className="text-sm text-gray-500">Loading…</p>}
+        <div className="px-5 py-5 space-y-6">
+          {account.isLoading && <Loader/>}
           {account.isError && !a && (
-            <p className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800">
-              {code === 'UNAUTHORIZED' ? 'Your session has expired. Sign in again.'
+            <ErrorBanner message={code === 'UNAUTHORIZED' ? 'Your session has expired. Sign in again.'
                 : code === 'FORBIDDEN' ? 'This needs the admin role.'
-                  : `Could not load this account: ${(account.error as Error).message}`}
-            </p>
+                  : `Could not load this account: ${(account.error as Error).message}`}/>
           )}
           {account.isSuccess && !a && (
-            <p className="text-sm text-gray-500">No account with this id.</p>
+            <p className="text-sm text-weeb-fg-muted">No account with this id.</p>
           )}
 
           {a && (
             <>
-              <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
-                <dt className="text-gray-500">Email</dt>
-                <dd className="text-gray-900 break-all">{a.email ?? <span className="text-gray-400">None</span>}</dd>
-                <dt className="text-gray-500">Email status</dt>
+              <dl className="dl">
+                <dt>Email</dt>
+                <dd className="break-all">{a.email ?? <span className="text-weeb-fg-muted">None</span>}</dd>
+                <dt>Email status</dt>
                 <dd><VerifiedMark account={a}/></dd>
-                <dt className="text-gray-500">Roles</dt>
+                <dt>Roles</dt>
                 <dd><RoleBadges roles={a.roles}/></dd>
-                <dt className="text-gray-500">Status</dt>
+                <dt>Status</dt>
                 <dd><StatusBadge disabled={a.disabled}/></dd>
-                <dt className="text-gray-500">Created</dt>
-                <dd className="text-gray-900">{formatCreated(a.createdAt, true)}</dd>
+                <dt>Created</dt>
+                <dd className="num !text-[13px]">{formatCreated(a.createdAt, true)}</dd>
               </dl>
 
               {feedback && (
-                <div role="status"
-                     className={`rounded-md border p-3 text-sm ${feedback.tone === 'success' ? 'bg-green-50 border-green-200 text-green-900' : 'bg-red-50 border-red-200 text-red-800'}`}>
-                  {feedback.text}
-                  {feedback.signIn && (
-                    <button className="ml-2 underline" onClick={() => openLogin()}>Log in</button>
-                  )}
-                </div>
+                <ErrorBanner role="status" severity={feedback.tone === 'success' ? 'success' : 'error'}
+                             message={<>
+                               {feedback.text}
+                               {feedback.signIn && (
+                                 <button className="ml-2 underline font-semibold" onClick={() => openLogin()}>Log in</button>
+                               )}
+                             </>}/>
               )}
 
               <section aria-labelledby="user-actions-title">
-                <h3 id="user-actions-title" className="text-sm font-semibold text-gray-900 mb-1">Actions</h3>
+                <SectionHeader title="Actions" eyebrow as="h3" id="user-actions-title"/>
                 {isSelf && (
-                  <p className="text-xs text-gray-500 mb-1">
+                  <p className="text-xs text-weeb-fg-muted mb-2 leading-relaxed">
                     This is your account. Removing your own admin role or disabling yourself isn't offered, so
                     you can't lock yourself out.
                   </p>
                 )}
-                <div className="border border-gray-200 rounded-lg px-4">
+                <div className="inset px-4">
                   {isAdmin
                     ? actionRow('admin', 'Admin role', isSelf
                         ? 'You have the admin role.'

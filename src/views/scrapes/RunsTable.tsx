@@ -2,12 +2,17 @@ import React, {useState} from 'react'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {differenceInSeconds, formatDistanceToNowStrict} from 'date-fns'
 import {cancelRun, RunStatus, ScrapeRun} from '../../services/api/scrapes'
+import {faCloudArrowDown} from '@fortawesome/free-solid-svg-icons'
+import Chip, {ChipTone} from '../../components/Chip'
+import EmptyState from '../../components/EmptyState'
 
-const STATUS_STYLE: Record<RunStatus, string> = {
-  pending: 'bg-gray-100 text-gray-700',
-  running: 'bg-blue-100 text-blue-800',
-  succeeded: 'bg-green-100 text-green-800',
-  failed: 'bg-red-100 text-red-800',
+// Running is the thing happening now, so it takes the accent and a live dot;
+// green and red keep their site meanings of done and failed.
+const STATUS_TONE: Record<RunStatus, ChipTone> = {
+  pending: 'neutral',
+  running: 'accent',
+  succeeded: 'green',
+  failed: 'red',
 }
 
 function duration(run: ScrapeRun, now: Date): string {
@@ -37,19 +42,20 @@ export default function RunsTable({runs, selected, onSelect}: Props) {
   const now = new Date()
 
   if (runs.length === 0) {
-    return <p className="text-sm text-gray-500 p-4">No recent runs.</p>
+    return <EmptyState icon={faCloudArrowDown} heading="No recent runs" message="Scrapes you start, and scheduled ones, show up here."/>
   }
 
   return (
-    <table className="w-full text-sm">
+    <div className="overflow-x-auto">
+    <table className="data-table">
       <thead>
-      <tr className="text-left text-xs text-gray-500 border-b border-gray-200">
-        <th className="py-2 pr-3 font-medium">Status</th>
-        <th className="py-2 pr-3 font-medium">Scrape</th>
-        <th className="py-2 pr-3 font-medium">Started</th>
-        <th className="py-2 pr-3 font-medium">Took</th>
-        <th className="py-2 pr-3 font-medium">By</th>
-        <th className="py-2 font-medium"></th>
+      <tr>
+        <th>Status</th>
+        <th>Scrape</th>
+        <th>Started</th>
+        <th>Took</th>
+        <th>By</th>
+        <th><span className="sr-only">Actions</span></th>
       </tr>
       </thead>
       <tbody>
@@ -57,40 +63,40 @@ export default function RunsTable({runs, selected, onSelect}: Props) {
         const active = run.status === 'pending' || run.status === 'running'
         return (
           <tr key={run.name}
-              className={`border-b border-gray-100 align-top cursor-pointer ${selected === run.name ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+              className={`is-clickable align-top ${selected === run.name ? 'is-selected' : ''}`}
               onClick={() => onSelect(run.name)}>
-            <td className="py-2 pr-3">
-              <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[run.status]}`}>
+            <td>
+              <Chip size="sm" tone={STATUS_TONE[run.status]} dot live={run.status === 'running'}>
                 {run.status}
-              </span>
-              {run.reason && <div className="text-xs text-gray-500 mt-1 max-w-[12rem] break-words">{run.reason}</div>}
+              </Chip>
+              {run.reason && <div className="text-xs text-weeb-fg-muted mt-1 max-w-[12rem] break-words">{run.reason}</div>}
             </td>
-            <td className="py-2 pr-3">
-              <div className="font-medium text-gray-900">{run.summary}</div>
-              <div className="text-xs text-gray-500 font-mono truncate max-w-md" title={run.command?.join(' ')}>
+            <td>
+              <div className="font-medium">{run.summary}</div>
+              <div className="num text-weeb-fg-muted !text-[11px] truncate max-w-md mt-0.5" title={run.command?.join(' ')}>
                 {run.command?.join(' ')}
               </div>
             </td>
-            <td className="py-2 pr-3 whitespace-nowrap text-gray-700" title={new Date(run.createdAt).toLocaleString()}>
+            <td className="num text-weeb-fg-secondary whitespace-nowrap" title={new Date(run.createdAt).toLocaleString()}>
               {formatDistanceToNowStrict(new Date(run.createdAt), {addSuffix: true})}
             </td>
-            <td className="py-2 pr-3 whitespace-nowrap text-gray-700">{duration(run, now)}</td>
-            <td className="py-2 pr-3 text-gray-700">{run.scheduled ? 'schedule' : run.triggeredBy}</td>
-            <td className="py-2 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
-              <button className="text-blue-600 hover:text-blue-800 text-xs font-medium mr-3"
+            <td className="num text-weeb-fg-secondary whitespace-nowrap">{duration(run, now)}</td>
+            <td className="text-weeb-fg-secondary">{run.scheduled ? 'schedule' : run.triggeredBy}</td>
+            <td className="whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
+              <button className="link text-xs mr-3"
                       onClick={() => onSelect(run.name)}>Logs
               </button>
               {active && (confirming === run.name ? (
                 <>
-                  <button className="text-red-700 hover:text-red-900 text-xs font-semibold mr-2"
+                  <button className="link link--danger text-xs mr-2"
                           disabled={cancel.isLoading}
                           onClick={() => cancel.mutate(run.name)}>
                     {cancel.isLoading ? 'Cancelling…' : 'Confirm cancel'}
                   </button>
-                  <button className="text-gray-500 hover:text-gray-700 text-xs" onClick={() => setConfirming(null)}>Keep</button>
+                  <button className="link link--quiet text-xs" onClick={() => setConfirming(null)}>Keep</button>
                 </>
               ) : (
-                <button className="text-red-600 hover:text-red-800 text-xs font-medium"
+                <button className="link link--danger text-xs"
                         onClick={() => setConfirming(run.name)}>Cancel</button>
               ))}
             </td>
@@ -99,5 +105,6 @@ export default function RunsTable({runs, selected, onSelect}: Props) {
       })}
       </tbody>
     </table>
+    </div>
   )
 }

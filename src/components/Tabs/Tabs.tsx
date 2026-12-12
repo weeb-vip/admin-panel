@@ -6,16 +6,20 @@ export interface TabsProps {
   children: React.ReactNode
 }
 
+// The site's underline tab row (ChipGroup's `underline` skin).
 function Tabs({tabs, defaultTab, children}: TabsProps) {
   const [activeTab, setActiveTab] = useState<string>(defaultTab)
   return (
     <div className="flex flex-col">
-      <div className="flex flex-row w-full rounded-full overflow-hidden">
+      <div className="tabs-underline" role="tablist">
         {tabs.map((tab) => {
           return (
             <button
               key={tab}
-              className={`px-4 py-2 ${activeTab === tab ? 'bg-gray-200' : 'bg-gray-100'} hover:bg-gray-200 flex-grow`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab}
+              className={`tab-underline ${activeTab === tab ? 'selected' : ''}`}
               onClick={() => setActiveTab(tab)}
             >
               {tab}
@@ -23,7 +27,7 @@ function Tabs({tabs, defaultTab, children}: TabsProps) {
           )
         })}
       </div>
-      <div className="flex flex-col">
+      <div className="flex flex-col" role="tabpanel">
         { /* @ts-ignore */}
         {[...children][tabs.indexOf(activeTab)]}
       </div>

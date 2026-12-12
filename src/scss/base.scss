@@ -1,19 +1,70 @@
 @tailwind base;
 @tailwind components;
-@tailwind utilities;
+/* @tailwind utilities is in styles/utilities.css, loaded after styles/components.css. */
+
+/* The page ground, type and scrollbars follow weeb-frontend's src/scss/base.scss.
+   Like the public site, the panel is dark only: there is no light theme to switch to. */
 
 html {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: var(--weeb-font);
   font-size: 16px;
-  background: #F4F4F4;
-  color: #333;
+  background: var(--weeb-bg);
+  color: var(--weeb-fg);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 body {
   padding: 0;
   margin: 0;
+  background: var(--weeb-bg);
+  color: var(--weeb-fg);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 mark {
-  background: #F4F4F4;
+  background: var(--weeb-accent);
+  color: var(--weeb-fg);
   font-style: normal;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--weeb-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--weeb-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--weeb-fg-muted);
+}
+
+/* Focus: anything focusable gets the accent ring unless it authors a better one. */
+:focus-visible {
+  outline: 2px solid var(--weeb-accent-text);
+  outline-offset: 2px;
+  border-radius: var(--weeb-radius-sm);
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+:root {
+  scroll-padding-top: calc(var(--weeb-nav-height) + 12px);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--weeb-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

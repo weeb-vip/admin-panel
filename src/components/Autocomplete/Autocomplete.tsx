@@ -13,7 +13,7 @@ const searchClient = algoliasearch(
   '45216ed5ac3f9e0a478d3c354d353d58'
 );
 
-export function Autocomplete({selectedFunction}: { selectedFunction: (item: any) => void}) {
+export function Autocomplete({selectedFunction, placeholder = 'Search anime'}: { selectedFunction: (item: any) => void, placeholder?: string }) {
   const navigate = useNavigate();
 
   // (1) Create a React state.
@@ -89,24 +89,29 @@ export function Autocomplete({selectedFunction}: { selectedFunction: (item: any)
     // @ts-ignore
   }, [getEnvironmentProps, autocompleteState.isOpen]);
 
+  // @ts-ignore
+  const collections: any[] = autocompleteState.collections || []
+  // @ts-ignore
+  const panelOpen = Boolean(autocompleteState.isOpen) && collections.some((c) => c.items.length > 0)
+
   return (
     <div
-      className="relative cursor-default rounded-full text-left  sm:text-sm relative" {...autocomplete.getRootProps({})}
+      className="ac-wrap" {...autocomplete.getRootProps({})}
       ref={formRef}
     >
-      <FontAwesomeIcon size="1x" color="#333" icon={faSearch}
-                       className={"absolute top-0 bottom-0 left-4 m-auto"}/>
+      <FontAwesomeIcon icon={faSearch} className="ac-search-icon" aria-hidden="true"/>
       {/* @ts-ignore */}
       <input
-        className="rounded-full w-64 py-2 px-3 pl-10 text-sm leading-5 text-gray-900 outline-none border border-gray-200 focus:border-gray-400 active:border-gray-400"
+        className="ac-input"
         // @ts-ignore
         {...autocomplete.getInputProps({})}
+        placeholder={placeholder}
         ref={inputRef}/>
       {/* @ts-ignore */}
-      <div className="aa-Panel absolute z-10 bg-white w-full mx-4 left-0 right-0 max-h-60 overflow-auto"
+      <div className={`ac-panel weeb-floating ${panelOpen ? '' : 'hidden'}`}
            {...autocomplete.getPanelProps({})}>
         {/* @ts-ignore */}
-        {autocompleteState.isOpen && autocompleteState.collections.map((collection: any, index: number) => {
+        {autocompleteState.isOpen && collections.map((collection: any, index: number) => {
           const {source, items} = collection;
 
           return (
@@ -115,38 +120,35 @@ export function Autocomplete({selectedFunction}: { selectedFunction: (item: any)
                 <ul className="aa-List" {...autocomplete.getListProps()}>
                   {/* @ts-ignore */}
                   {items.filter((item) => isValid(new Date(item.start_date))).map((item: any) => (
-                    <>
-                      {/* @ts-ignore */}
-                      <li
-                        key={item.objectID}
-                        className="aa-Item p-2 flex flex-row"
-                        {...autocomplete.getItemProps({
-                          item,
-                          source,
-                        })}
-                        onClick={() => {
-                          autocomplete.setIsOpen(false)
-                          autocomplete.setQuery('')
-                          selectedFunction(item)
-                          // navigate(`/show/${item.id ? encodeURIComponent(item.id) : ''}`)
+                    // @ts-ignore
+                    <li
+                      key={item.objectID}
+                      className="ac-item"
+                      {...autocomplete.getItemProps({
+                        item,
+                        source,
+                      })}
+                      onClick={() => {
+                        autocomplete.setIsOpen(false)
+                        autocomplete.setQuery('')
+                        selectedFunction(item)
+                        // navigate(`/show/${item.id ? encodeURIComponent(item.id) : ''}`)
+                      }}
+                    >
+                      <img
+                        src={`https://cdn.weeb.vip/weeb/${item.id}`}
+                        alt=""
+                        className="ac-item-art"
+                        onError={({ currentTarget }) => {
+                          currentTarget.onerror = null; // prevents looping
+                          currentTarget.src="/assets/not found.jpg";
                         }}
-                      >
-                        <img
-                          src={`https://cdn.weeb.vip/weeb/${item.id}`}
-                          alt={item.name}
-                          style={{height: '50px'}}
-                          className={"aspect-2/3 m-2"}
-                          onError={({ currentTarget }) => {
-                            currentTarget.onerror = null; // prevents looping
-                            currentTarget.src="/assets/not found.jpg";
-                          }}
-                        />
-                        <div className={"flex flex-col flex-shrink"}>
-                          <span>{item.title_en}</span>
-                          <span>{isValid(new Date(item.start_date)) ? format(new Date(item.start_date), "yyyy") : ''}</span>
-                        </div>
-                      </li>
-                    </>
+                      />
+                      <div className="flex flex-col min-w-0">
+                        <span className="ac-item-title">{item.title_en}</span>
+                        <span className="ac-item-sub">{isValid(new Date(item.start_date)) ? format(new Date(item.start_date), "yyyy") : ''}</span>
+                      </div>
+                    </li>
                   ))}
                 </ul>
               )}

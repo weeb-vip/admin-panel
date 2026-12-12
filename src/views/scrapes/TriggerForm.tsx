@@ -1,6 +1,9 @@
 import React, {useState} from 'react'
 import {useMutation} from '@tanstack/react-query'
 import Button, {ButtonColor} from '../../components/Button'
+import Panel from '../../components/Panel'
+import Chip from '../../components/Chip'
+import ErrorBanner from '../../components/ErrorBanner'
 import {DataType, ScrapeApiError, ScrapeKind, ScrapeRun, ScrapeScope, TriggerRequest, triggerScrape} from '../../services/api/scrapes'
 
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'] as const
@@ -27,8 +30,8 @@ function upcomingSeason(now = new Date()): { season: string, year: number } {
     : {season: SEASONS[index + 1], year: now.getFullYear()}
 }
 
-const inputClass = 'border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
-const labelClass = 'block text-xs font-medium text-gray-600 mb-1'
+const inputClass = 'field'
+const labelClass = 'field-label'
 
 interface Props {
   onStarted: (run: ScrapeRun) => void
@@ -106,29 +109,27 @@ export default function TriggerForm({onStarted}: Props) {
     : mutation.error && !(mutation.error instanceof ScrapeApiError) ? String(mutation.error) : null
 
   return (
-    <div className="border border-gray-200 rounded-lg p-4 bg-white">
-      <h2 className="text-lg font-semibold mb-3">Start a scrape</h2>
-
-      <div className="flex flex-wrap gap-1 mb-4" role="tablist">
+    <Panel title="Start a scrape">
+      <div className="seg mb-5" role="tablist" aria-label="What to scrape">
         {KINDS.map((k) => (
-          <button
+          <Chip
             key={k.kind}
             role="tab"
-            aria-selected={kind === k.kind}
+            ariaSelected={kind === k.kind}
+            selected={kind === k.kind}
             onClick={() => {
               setKind(k.kind)
               setScope('all')
               mutation.reset()
               setBusy(null)
             }}
-            className={`px-3 py-1 rounded-full text-sm ${kind === k.kind ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
           >
             {k.label}
-          </button>
+          </Chip>
         ))}
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {kind === 'seasonal' && (
           <div className="flex gap-3">
             <div>
@@ -150,7 +151,7 @@ export default function TriggerForm({onStarted}: Props) {
             <label className={labelClass} htmlFor="year">Year</label>
             <input id="year" type="number" className={`${inputClass} w-24`} value={year}
                    onChange={(e) => setYear(parseInt(e.target.value, 10) || 0)}/>
-            <p className="text-xs text-gray-500 mt-1">Re-scrapes every anime the catalogue holds for that year.</p>
+            <p className="field-hint">Re-scrapes every anime the catalogue holds for that year.</p>
           </div>
         )}
 
@@ -158,16 +159,16 @@ export default function TriggerForm({onStarted}: Props) {
           <>
             <div>
               <span className={labelClass}>Which {kind}</span>
-              <div className="flex gap-4 text-sm">
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
                 {scopes.map((s) => (
-                  <label key={s} className="flex items-center gap-1.5">
+                  <label key={s} className="check">
                     <input type="radio" name="scope" checked={scope === s} onChange={() => setScope(s)}/>
                     {s === 'all' ? 'All' : s === 'new' ? 'New only' : 'Specific titles'}
                   </label>
                 ))}
               </div>
               {scope === 'all' && (
-                <p className="text-xs text-amber-700 mt-1">Every {kind} in the catalogue. This takes hours.</p>
+                <p className="field-hint !text-weeb-amber">Every {kind} in the catalogue. This takes hours.</p>
               )}
             </div>
             {scope === 'new' && (
@@ -180,7 +181,7 @@ export default function TriggerForm({onStarted}: Props) {
             {scope === 'titles' && (
               <div>
                 <label className={labelClass} htmlFor="titles">MyAnimeList URLs or IDs, one per line</label>
-                <textarea id="titles" rows={4} className={`${inputClass} w-full font-mono text-xs`} value={titles}
+                <textarea id="titles" rows={4} className={`${inputClass} w-full num`} value={titles}
                           placeholder={`https://myanimelist.net/${kind}/${kind === 'anime' ? '52991' : '2'}\n${kind === 'anime' ? '5114' : '13'}`}
                           onChange={(e) => setTitles(e.target.value)}/>
               </div>
@@ -220,12 +221,12 @@ export default function TriggerForm({onStarted}: Props) {
         {takesData && (
           <div>
             <span className={labelClass}>Also scrape (metadata is always scraped)</span>
-            <div className="flex gap-4 text-sm">
-              <label className="flex items-center gap-1.5">
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <label className="check">
                 <input type="checkbox" checked={characters} onChange={(e) => setCharacters(e.target.checked)}/>
                 Characters &amp; staff
               </label>
-              <label className="flex items-center gap-1.5">
+              <label className="check">
                 <input type="checkbox" checked={episodes} onChange={(e) => setEpisodes(e.target.checked)}/>
                 Episodes
               </label>
@@ -245,23 +246,23 @@ export default function TriggerForm({onStarted}: Props) {
       </div>
 
       {busy && (
-        <div className="mt-4 rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
-          <p>{busy.replace(/^a scrape is already running: /, 'Already running: ')}</p>
-          <p className="text-xs mt-1">Two scrapes at once hit MAL's rate limit sooner.</p>
-          <div className="flex gap-2 mt-2">
-            <Button color={ButtonColor.red} label="Start anyway" showLabel onClick={() => start(true)}/>
-            <Button color={ButtonColor.transparent} label="Never mind" showLabel onClick={() => setBusy(null)}/>
+        <ErrorBanner className="mt-5" severity="warning"
+                     message={busy.replace(/^a scrape is already running: /, 'Already running: ')}
+                     detail="Two scrapes at once hit MAL's rate limit sooner.">
+          <div className="flex flex-wrap gap-2">
+            <Button color={ButtonColor.red} label="Start anyway" showLabel size="xs" onClick={() => start(true)}/>
+            <Button color={ButtonColor.transparent} label="Never mind" showLabel size="xs" onClick={() => setBusy(null)}/>
           </div>
-        </div>
+        </ErrorBanner>
       )}
       {error && (
-        <p className="mt-4 rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800">{error}</p>
+        <ErrorBanner className="mt-5" message={error}/>
       )}
 
-      <div className="mt-4">
+      <div className="mt-5 pt-5 border-t border-weeb-border">
         <Button color={ButtonColor.blue} showLabel label={mutation.isLoading ? 'Starting…' : 'Start'}
                 disabled={mutation.isLoading || !!busy} onClick={() => start(false)}/>
       </div>
-    </div>
+    </Panel>
   )
 }
