@@ -85,12 +85,12 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.ACCESS_TOKEN }}
-      - name: Set release version from tag
-        if: env.RELEASE_CREATED == 'true'
-        run: |
-          git fetch --tags
-          export GITHUB_REF_NAME=$(git describe --tags --abbrev=0)
-          echo "RELEASE_VERSION=$GITHUB_REF_NAME" >> $GITHUB_ENV
+      # RELEASE_VERSION was set by "Check if release was created" and is kept
+      # as is. Re-reading it here with `git describe` returned the previous
+      # tag: the re-checkout above is of the merge commit, which comes before
+      # semantic-release's release commit and its tag. That wrote the old
+      # version back into weeb-argocd, found nothing to commit, and failed
+      # the run (1.3.0 never deployed).
       - name: Set env
         if: env.RELEASE_CREATED == 'true'
         run: |
