@@ -69,7 +69,10 @@ yarn graphql-codegen
    - Environment configs in `/src/config/static/{environment}/index.json`
 
 4. **Routing Structure**:
-   - `/` - Home page
+   - `/` - Overview dashboard (scrapes, TheTVDB backlog, accounts, catalogue, admin activity)
+   - `/link` - Link to TheTVDB
+   - `/seasonal` - Seasonal linking (`?season=WINTER_2027` preselects a season)
+   - `/scrapes`, `/users`, `/audit` - Scrapes, Users, the admin audit log
    - `/search` - Search page
    - `/show/:id` - Show details page
    - Protected routes handled via `ProtectedRoute` component

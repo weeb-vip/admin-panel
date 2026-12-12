@@ -1,8 +1,9 @@
 import React from 'react'
-import {useNavigate} from 'react-router-dom'
+import {Link, useNavigate} from 'react-router-dom'
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome'
 import {faBars, faRightFromBracket, faUser} from '@fortawesome/free-solid-svg-icons'
-import Autocomplete from '../Autocomplete'
+import GlobalSearch from '../GlobalSearch'
+import {runningRuns, useScrapeRuns} from '../../services/live'
 import {useLoggedInStore, useLoginModalStore} from '../../services/globalstore'
 import {useSession} from '../AdminGuard'
 import {ADMIN_ROLE} from '../../services/api/admin'
@@ -13,8 +14,24 @@ interface HeaderProps {
   onMenu: () => void
 }
 
+// "Season FALL 2026 running" while a scrape runs, linking to Scrapes.
+function RunningScrape() {
+  const runs = useScrapeRuns()
+  const running = runningRuns(runs.data)
+  if (!running.length) return null
+  const label = running.length === 1
+    ? `${running[0].summary || running[0].name} running`
+    : `${running.length} scrapes running`
+  return (
+    <Link to="/scrapes" className="adm-running" title={label}>
+      <span className="chip-dot chip-dot--live" aria-hidden="true"/>
+      <span className="adm-running-text">{label}</span>
+    </Link>
+  )
+}
+
 // The top bar: weeb-frontend's Header (.nav) recipe -- sticky, 60px, bar
-// glass -- holding the anime search and who is signed in.
+// glass -- holding the global search, a running scrape and who is signed in.
 function Header({menuOpen, onMenu}: HeaderProps) {
   // @ts-ignore
   const loggedIn = useLoggedInStore((state) => state.isLoggedIn)
@@ -43,13 +60,11 @@ function Header({menuOpen, onMenu}: HeaderProps) {
       </button>
 
       <div className="adm-topbar-search" role="search">
-        <Autocomplete
-          placeholder="Search anime"
-          selectedFunction={(item) => navigate(`/show/${item.id ? encodeURIComponent(item.id) : ''}`)}
-        />
+        <GlobalSearch includeUsers={isAdmin}/>
       </div>
 
       <div className="adm-topbar-right">
+        <RunningScrape/>
         {!loggedIn ? (
           <>
             <button type="button" className="btn btn-accent btn--sm" onClick={() => openModalLogin()}>

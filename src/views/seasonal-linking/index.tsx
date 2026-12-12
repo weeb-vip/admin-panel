@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { request } from 'graphql-request';
 import { queryAnimeBySeasons } from '../../services/api/graphql/queries';
 import { AnimeBySeasonsQuery, TheTvdbAnime } from '../../gql/graphql';
@@ -61,7 +62,12 @@ function SeasonalLinking() {
   const currentMonth = new Date().getMonth();
   const currentSeason = currentMonth <= 2 ? 'WINTER' : currentMonth <= 5 ? 'SPRING' : currentMonth <= 8 ? 'SUMMER' : 'FALL';
 
-  const [selectedSeason, setSelectedSeason] = useState<string>(`${currentSeason}_${currentYear}`);
+  // ?season=WINTER_2027 (from the Overview's backlog card) picks the season.
+  const [searchParams] = useSearchParams();
+  const seasonParam = searchParams.get('season');
+  const [selectedSeason, setSelectedSeason] = useState<string>(
+    seasonParam && /^(WINTER|SPRING|SUMMER|FALL)_\d{4}$/.test(seasonParam) ? seasonParam : `${currentSeason}_${currentYear}`
+  );
   const [linkingResults, setLinkingResults] = useState<Record<string, LinkingResult>>({});
   const [currentProcessingId, setCurrentProcessingId] = useState<string | null>(null);
   const [isAutoLinkingAll, setIsAutoLinkingAll] = useState<boolean>(false);

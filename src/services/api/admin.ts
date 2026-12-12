@@ -153,3 +153,95 @@ export const markEmailVerified = async (userID: string): Promise<AdminAccount> =
 
 export const sendPasswordReset = async (userID: string): Promise<boolean> =>
   (await call<{ adminSendPasswordReset: boolean }>(mutationSendPasswordReset, {userID})).adminSendPasswordReset
+
+// ---- Overview: account stats, audit trail (auth) and catalogue counts
+// (anime-api). All admin-only.
+
+export interface DailyCount {
+  date: string // UTC, YYYY-MM-DD
+  count: number
+}
+
+export interface AccountStats {
+  total: number
+  unverified: number
+  disabled: number
+  admins: number
+  // Oldest first, ending today (UTC), zero-filled.
+  signupsPerDay: DailyCount[]
+}
+
+export interface AuditEntry {
+  id: string
+  at: string // RFC3339
+  action: string
+  actorID: string
+  actorUsername: string | null
+  targetID: string | null
+  targetUsername: string | null
+  detail: string // JSON object
+}
+
+export interface CatalogueStats {
+  anime: number
+  animeAdded: number
+  animeLinkedToTheTVDB: number
+  works: number
+  worksAdded: number
+  characters: number
+  charactersAdded: number
+}
+
+const queryAccountStats = gql`
+  query AdminAccountStats($days: Int!) {
+    adminAccountStats(days: $days) {
+      total
+      unverified
+      disabled
+      admins
+      signupsPerDay { date count }
+    }
+  }
+`
+
+const queryAuditLog = gql`
+  query AdminAuditLog($limit: Int!, $before: String) {
+    adminAuditLog(limit: $limit, before: $before) {
+      id
+      at
+      action
+      actorID
+      actorUsername
+      targetID
+      targetUsername
+      detail
+    }
+  }
+`
+
+const queryCatalogueStats = gql`
+  query AdminCatalogueStats($days: Int) {
+    adminCatalogueStats(days: $days) {
+      anime
+      animeAdded
+      animeLinkedToTheTVDB
+      works
+      worksAdded
+      characters
+      charactersAdded
+    }
+  }
+`
+
+export const getAccountStats = async (days: number): Promise<AccountStats> =>
+  (await call<{ adminAccountStats: AccountStats }>(queryAccountStats, {days})).adminAccountStats
+
+export const getAuditLog = async (limit: number, before: string | null = null): Promise<AuditEntry[]> =>
+  (await call<{ adminAuditLog: AuditEntry[] }>(queryAuditLog, {limit, before})).adminAuditLog
+
+export const getCatalogueStats = async (days = 7): Promise<CatalogueStats> =>
+  (await call<{ adminCatalogueStats: CatalogueStats }>(queryCatalogueStats, {days})).adminCatalogueStats
+
+// Retry once, but never on a permission answer: it will not change.
+export const retryUnlessDenied = (count: number, err: unknown): boolean =>
+  !['UNAUTHORIZED', 'FORBIDDEN'].includes(errorCode(err) ?? '') && count < 1
