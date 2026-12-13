@@ -22,6 +22,7 @@ export default function App() {
   const Scrapes = React.lazy(() => import('./scrapes'))
   const ScrapeRun = React.lazy(() => import('./scrapes/run'))
   const Users = React.lazy(() => import('./users'))
+  const Tags = React.lazy(() => import('./tags'))
   return (
     <Router>
       <Shell>
@@ -32,6 +33,8 @@ export default function App() {
             <Route path="/audit" element={<DefaultLayout><AuditLog/></DefaultLayout>}/>
             <Route path="/search" element={<DefaultLayout><Search/></DefaultLayout>}/>
             <Route path="/seasonal" element={<DefaultLayout><SeasonalLinking/></DefaultLayout>}/>
+            <Route path="/tags" element={<DefaultLayout><Tags/></DefaultLayout>}/>
+            <Route path="/tags/:slug" element={<DefaultLayout><Tags/></DefaultLayout>}/>
             <Route path="/scrapes" element={<DefaultLayout><Scrapes/></DefaultLayout>}/>
             <Route path="/scrapes/:name" element={<DefaultLayout><ScrapeRun/></DefaultLayout>}/>
             <Route path="/users" element={<DefaultLayout><Users/></DefaultLayout>}/>
