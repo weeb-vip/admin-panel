@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {buildTriggerRequest, extraCrawls, TriggerFormState} from './triggerRequest'
+import {buildTriggerRequest, extraCrawls, TriggerFormState, usesConcurrency} from './triggerRequest'
 
 const form = (over: Partial<TriggerFormState>): TriggerFormState => ({
   kind: 'seasonal',
@@ -14,6 +14,11 @@ const form = (over: Partial<TriggerFormState>): TriggerFormState => ({
   pages: 0,
   cronJob: 'anime-scraper',
   concurrency: 1,
+  aniMode: 'season',
+  aniIds: '',
+  aniDays: 7,
+  aniLimit: 0,
+  dryRun: false,
   ...over,
 })
 
@@ -51,5 +56,38 @@ describe('buildTriggerRequest', () => {
     expect(buildTriggerRequest(form({kind: 'collect', characters: false}), false).data).toBeUndefined()
     expect(buildTriggerRequest(form({kind: 'cronjob', characters: false}), false))
       .toEqual({kind: 'cronjob', force: false, cronJob: 'anime-scraper'})
+  })
+})
+
+describe('buildTriggerRequest for an AniList sync', () => {
+  const anilist = (over: Partial<TriggerFormState>) => form({
+    kind: 'anilist', aniMode: 'season', aniIds: '', aniDays: 7, aniLimit: 0, dryRun: false, ...over,
+  })
+
+  it('sends a season, and no concurrency or data', () => {
+    expect(buildTriggerRequest(anilist({characters: false, concurrency: 3}), false))
+      .toEqual({kind: 'anilist', force: false, target: 'anime', mode: 'season', season: 'WINTER', year: 2027})
+  })
+
+  it('splits pasted ids and URLs', () => {
+    expect(buildTriggerRequest(anilist({target: 'manga', aniMode: 'ids', aniIds: '30002, https://anilist.co/manga/30013\n\n 21 '}), true))
+      .toEqual({kind: 'anilist', force: true, target: 'manga', mode: 'ids', titles: ['30002', 'https://anilist.co/manga/30013', '21']})
+  })
+
+  it('sends the updated window in days, a cap and a dry run', () => {
+    expect(buildTriggerRequest(anilist({aniMode: 'updated', aniDays: 14, aniLimit: 500, dryRun: true}), false))
+      .toEqual({kind: 'anilist', force: false, target: 'anime', mode: 'updated', updatedSince: '14d', limit: 500, dryRun: true})
+  })
+
+  it('leaves out a zero cap and an unticked dry run', () => {
+    const req = buildTriggerRequest(anilist({aniMode: 'updated'}), false)
+    expect(req.limit).toBeUndefined()
+    expect(req.dryRun).toBeUndefined()
+  })
+
+  it('does not use the concurrency choice', () => {
+    expect(usesConcurrency('anilist')).toBe(false)
+    expect(usesConcurrency('cronjob')).toBe(false)
+    expect(usesConcurrency('seasonal')).toBe(true)
   })
 })
