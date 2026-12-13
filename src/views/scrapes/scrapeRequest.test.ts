@@ -3,6 +3,9 @@ import {ScrapeSource, SourceCatalog} from '../../services/api/scrapes'
 import registry from './fixtures/sources.json'
 import {
   buildScrapeRequest,
+  clampInt,
+  clampYear,
+  seedValues,
   dryRunWarning,
   initialState,
   liveSources,
@@ -67,18 +70,24 @@ describe('the registry rules', () => {
   })
 
   it('disables a source that cannot do the choice and says why', () => {
-    const rows = sourceRows(catalog, state({media: 'anime', scope: 'updated', picked: {mal: true, anilist: true}}))
+    const rows = sourceRows(catalog, state({media: 'manga', scope: 'updated', picked: {mal: true, anilist: true}}))
     const mal = rows.find((r) => r.source.id === 'mal')!
-    expect(mal.reason).toBe('MyAnimeList has no "recently changed" list')
+    expect(mal.reason).toBe('MyAnimeList has no change feed, and its new-links scrape is anime only')
     expect(mal.checked).toBe(false)
-    expect(rows.find((r) => r.source.id === 'mangadex')!.reason).toBe('MangaDex has no anime')
+    expect(rows.find((r) => r.source.id === 'tvdb')!.reason).toBe('TheTVDB has no manga')
     const anilist = rows.find((r) => r.source.id === 'anilist')!
     expect(anilist.checked).toBe(true)
     expect(anilist.note).toMatch(/AniList changed/)
   })
 
+  it('offers MAL recently updated for anime as the new-links scrape', () => {
+    const mal = sourceRows(catalog, state({scope: 'updated'})).find((r) => r.source.id === 'mal')!
+    expect(mal.reason).toBe('')
+    expect(mal.note).toMatch(/links were collected in the window \(MyAnimeList has no change feed\)/)
+  })
+
   it('keeps a ticked source ticked across a choice it cannot do', () => {
-    let s = state({picked: {mal: true, anilist: true}})
+    let s = state({media: 'manga', scope: 'catalog', picked: {mal: true, anilist: true}})
     s = {...s, scope: 'updated'}
     expect(liveSources(catalog, s).map((x) => x.id)).toEqual(['anilist'])
     s = {...s, scope: 'catalog'}
@@ -182,5 +191,59 @@ describe('a new source needs no form change', () => {
     s = {...s, scope: 'year'}
     expect(sourceRows(withKitsu, s).find((r) => r.source.id === 'kitsu')!.reason).toBe("Kitsu can't list by year")
     expect(buildScrapeRequest(withKitsu, s).sources).toEqual([])
+  })
+})
+
+describe('values', () => {
+  it('always sends the main page, and never an empty data list', () => {
+    const s = state({scope: 'catalog', picked: {mal: true}, values: {data: []}})
+    expect(buildScrapeRequest(catalog, s).sources[0].options!.data).toEqual(['main'])
+    const t = state({scope: 'catalog', picked: {mal: true}, values: {data: ['characters', 'episodes']}})
+    expect(buildScrapeRequest(catalog, t).sources[0].options!.data).toEqual(['main', 'characters', 'episodes'])
+  })
+
+  it('clamps numbers to the option range, and junk to the default', () => {
+    const opt = {min: 1, max: 5, default: 1}
+    expect(clampInt(0, opt)).toBe(1)
+    expect(clampInt(50, opt)).toBe(5)
+    expect(clampInt(NaN, opt)).toBe(1)
+    expect(clampInt('', {min: 0, max: 10, default: 3})).toBe(3)
+    expect(clampInt('7.9', opt)).toBe(5)
+    expect(clampInt(undefined, {min: 2, default: undefined as unknown as number})).toBe(2)
+    for (const concurrency of [0, 50, NaN]) {
+      const s = state({scope: 'catalog', picked: {mal: true}, values: {concurrency}})
+      const sent = buildScrapeRequest(catalog, s).sources[0].options!.concurrency as number
+      expect(sent).toBeGreaterThanOrEqual(1)
+      expect(sent).toBeLessThanOrEqual(5)
+    }
+    const s = state({scope: 'catalog', picked: {anilist: true}, values: {limit: -3}})
+    expect(buildScrapeRequest(catalog, s).sources[0].options!.limit).toBe(0)
+  })
+
+  it('keeps the year in range', () => {
+    expect(clampYear(catalog, 1800)).toBe(catalog.years.min)
+    expect(clampYear(catalog, 99999)).toBe(catalog.years.max)
+    const s = state({scope: 'year', picked: {anilist: true}, year: 3000})
+    expect(buildScrapeRequest(catalog, s).scope.year).toBe(catalog.years.max)
+  })
+
+  it('seeds the shown values so every source is sent the same one', () => {
+    const s = initialState(catalog, winter)
+    expect(s.values).toMatchObject({data: ['main', 'characters'], concurrency: 1, limit: 0, dryRun: false})
+    const later = seedValues(catalog, {...s, scope: 'catalog', picked: {anilist: true}})
+    expect(later.values.includeMatched).toBe(false)
+    expect(seedValues(catalog, later)).toBe(later)
+  })
+
+  it('merges a shared option: tightest range, one value for all', () => {
+    const tight: ScrapeSource = {...kitsu, id: 'tight', label: 'Tight',
+      options: [{id: 'limit', label: 'At most … titles per source (0 = no cap)', type: 'int', default: 0, min: 1, max: 100}]}
+    const cat: SourceCatalog = {...catalog, sources: [...catalog.sources, tight]}
+    const s = seedValues(cat, {...initialState(cat, winter), picked: {anilist: true, tight: true}})
+    const limit = visibleOptions(cat, s).find((o) => o.option.id === 'limit')!
+    expect(limit.option).toMatchObject({min: 1, max: 100, default: 1})
+    expect(limit.sources.map((x) => x.id)).toEqual(['anilist', 'tight'])
+    const body = buildScrapeRequest(cat, {...s, values: {...s.values, limit: 500}})
+    expect(body.sources.map((x) => x.options!.limit)).toEqual([100, 100])
   })
 })

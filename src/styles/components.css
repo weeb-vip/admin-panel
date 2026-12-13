@@ -1322,6 +1322,21 @@ select.field--sm {
 .data-table tr.run-in-group > td:first-child {
   box-shadow: inset 3px 0 0 var(--weeb-accent);
 }
+/* Under 640px the status column is hidden: the rule moves to the first
+   cell that shows. */
+@media (max-width: 639px) {
+  .data-table tr.run-in-group > td:nth-child(2) {
+    box-shadow: inset 3px 0 0 var(--weeb-accent);
+  }
+}
+/* A request just started from the form. */
+.data-table tr.run-group-head.is-fresh td {
+  color: var(--weeb-accent-text);
+  background: color-mix(in oklch, var(--weeb-accent) 14%, var(--weeb-surface));
+}
+.data-table tr.run-in-group.is-fresh > td {
+  background: color-mix(in oklch, var(--weeb-accent) 6%, transparent);
+}
 
 /* ── Segmented tabs ──
    Chips in a row, as Tabs' `pill` variant draws them. */

@@ -1,8 +1,9 @@
-import React from 'react'
+import React, {useEffect, useState} from 'react'
 import Chip from '../../components/Chip'
 import {OptionValue, SourceCatalog} from '../../services/api/scrapes'
 import {
   choicesFor,
+  clampInt,
   dryRunWarning,
   liveSources,
   optionValue,
@@ -36,6 +37,38 @@ function Heading({children}: { children: React.ReactNode }) {
   return <h3 className={headingClass}>{children}</h3>
 }
 
+// A number input that lets you type freely (an empty box, a half-typed
+// year) and settles on a value in [min, max] when you leave it; what is
+// stored is always in range.
+export function NumberField({id, value, min, max, fallback, className, onChange}: {
+  id: string
+  value: number
+  min?: number
+  max?: number
+  fallback: number
+  className?: string
+  onChange: (n: number) => void
+}) {
+  const [text, setText] = useState(String(value))
+  useEffect(() => setText(String(value)), [value])
+  const settle = (raw: string) => clampInt(raw, {min, max, default: fallback})
+  return (
+    <input id={id} type="number" inputMode="numeric" className={className} min={min} max={max} value={text}
+           onChange={(e) => {
+             setText(e.target.value)
+             const n = Number(e.target.value)
+             if (e.target.value.trim() !== '' && Number.isFinite(n) && (min === undefined || n >= min) && (max === undefined || n <= max)) {
+               onChange(Math.trunc(n))
+             }
+           }}
+           onBlur={(e) => {
+             const n = settle(e.target.value)
+             setText(String(n))
+             onChange(n)
+           }}/>
+  )
+}
+
 // "· MyAnimeList, AniList": which sources an option goes to.
 function For({names}: { names: string[] }) {
   return <span className="text-weeb-fg-muted font-normal"> · {names.join(', ')}</span>
@@ -58,7 +91,7 @@ export default function RequestForm({catalog, state, onChange, footer}: Props) {
         <Heading><span id="req-what">1 · What</span></Heading>
         <div className="seg" role="radiogroup" aria-labelledby="req-what">
           {catalog.media.map((m) => (
-            <Chip key={m.id} role="radio" ariaSelected={state.media === m.id} selected={state.media === m.id}
+            <Chip key={m.id} role="radio" ariaChecked={state.media === m.id} selected={state.media === m.id}
                   onClick={() => onChange(pickMedia(catalog, state, m.id))}>
               {m.label}
             </Chip>
@@ -72,7 +105,7 @@ export default function RequestForm({catalog, state, onChange, footer}: Props) {
           {catalog.scopes.map((s) => {
             const off = scopeOff(catalog, state.media, s.id)
             return (
-              <Chip key={s.id} role="radio" ariaSelected={state.scope === s.id} selected={state.scope === s.id}
+              <Chip key={s.id} role="radio" ariaChecked={state.scope === s.id} selected={state.scope === s.id}
                     disabled={!!off} title={off || undefined} onClick={() => set({scope: s.id})}>
                 {s.label}
               </Chip>
@@ -95,8 +128,9 @@ export default function RequestForm({catalog, state, onChange, footer}: Props) {
             {fields.includes('year') && (
               <div>
                 <label className="field-label" htmlFor="req-year">Year</label>
-                <input id="req-year" type="number" className="field w-28" value={state.year}
-                       onChange={(e) => set({year: parseInt(e.target.value, 10) || 0})}/>
+                <NumberField id="req-year" className="field w-28" value={state.year}
+                             min={catalog.years.min} max={catalog.years.max} fallback={state.year}
+                             onChange={(year) => set({year})}/>
               </div>
             )}
           </div>
@@ -166,9 +200,10 @@ export default function RequestForm({catalog, state, onChange, footer}: Props) {
                 return (
                   <div key={option.id}>
                     <label className="field-label" htmlFor={id}>{option.label}<For names={names}/></label>
-                    <input id={id} type="number" className="field w-28" min={option.min} max={option.max}
-                           value={typeof value === 'number' ? value : 0}
-                           onChange={(e) => setValue(option.id, parseInt(e.target.value, 10) || 0)}/>
+                    <NumberField id={id} className="field w-28" min={option.min} max={option.max}
+                                 value={typeof value === 'number' ? value : clampInt(undefined, option)}
+                                 fallback={clampInt(option.default, option)}
+                                 onChange={(n) => setValue(option.id, n)}/>
                   </div>
                 )
               case 'choices': {
@@ -178,12 +213,13 @@ export default function RequestForm({catalog, state, onChange, footer}: Props) {
                     <legend className="field-label">{option.label}<For names={names}/></legend>
                     <div className="flex flex-wrap gap-x-5 gap-y-2">
                       {choicesFor(option, state.media).map((c) => (
-                        <label key={c.value} className="check min-h-[36px]">
-                          <input type="checkbox" checked={picked.includes(c.value)}
+                        <label key={c.value} className={`check min-h-[36px]${c.required ? ' !cursor-default' : ''}`}>
+                          <input type="checkbox" checked={c.required || picked.includes(c.value)} disabled={c.required}
                                  onChange={(e) => setValue(option.id, e.target.checked
                                    ? [...picked, c.value]
                                    : picked.filter((x) => x !== c.value))}/>
                           {c.label}
+                          {c.required && <span className="text-weeb-fg-muted text-[12px]">(always)</span>}
                         </label>
                       ))}
                     </div>

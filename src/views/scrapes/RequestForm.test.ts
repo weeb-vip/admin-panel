@@ -1,13 +1,14 @@
 import React from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {describe, expect, it} from 'vitest'
-import {ScrapeRun, SourceCatalog} from '../../services/api/scrapes'
+import {ScrapeRequest, ScrapeRun, SourceCatalog} from '../../services/api/scrapes'
 import registry from './fixtures/sources.json'
 import RequestForm from './RequestForm'
 import {initialState} from './scrapeRequest'
-import {groupRuns} from './RunsTable'
+import RunsTable, {groupRuns} from './RunsTable'
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {otherActionRequest} from './OtherActions'
-import {commandLine} from './StartScrape'
+import {commandLine, planIsStale} from './StartScrape'
 
 const catalog = registry as unknown as SourceCatalog
 const winter = new Date(2026, 11, 13)
@@ -53,11 +54,39 @@ describe('RequestForm', () => {
   })
 })
 
+describe('RequestForm controls', () => {
+  it('locks the main page on, and marks the picked chips aria-checked', () => {
+    const html = render(catalog, {scope: 'catalog'})
+    const main = html.match(/<label[^>]*><input[^>]*>Main page<span[^>]*>\(always\)<\/span><\/label>/)?.[0] || ''
+    expect(main).toContain('checked=""')
+    expect(main).toContain('disabled=""')
+    expect(html).toMatch(/role="radio"[^>]*aria-checked="true"[^>]*>Anime</)
+    expect(html).toMatch(/role="radio"[^>]*aria-checked="false"[^>]*>Manga</)
+  })
+})
+
+describe('Start', () => {
+  const req = (since: string): ScrapeRequest => ({media: 'anime', scope: {type: 'updated', since}, sources: [{id: 'anilist'}]})
+  it('waits for the plan of exactly this request', () => {
+    expect(planIsStale(req('7d'), req('7d'), false)).toBe(false)
+    expect(planIsStale(req('7d'), req('1d'), false)).toBe(true)
+    expect(planIsStale(req('7d'), req('7d'), true)).toBe(true)
+  })
+})
+
 describe('Recent runs grouping', () => {
   const run = (name: string, request?: string): ScrapeRun => ({
     name, request, kind: 'anilist', summary: name, cronJob: 'anime-scraper', scheduled: false,
     status: 'running', createdAt: '2026-12-13T10:00:00Z',
   })
+  it('highlights the request just started', () => {
+    const html = renderToStaticMarkup(React.createElement(QueryClientProvider, {client: new QueryClient()},
+      React.createElement(RunsTable, {runs: [run('a', 'r1'), run('c', 'r1'), run('b')], onSelect: () => undefined, highlight: 'r1'})))
+    expect(html).toContain('run-group-head is-fresh')
+    expect(html).toContain('Just started')
+    expect(html.match(/run-in-group is-fresh/g)).toHaveLength(2)
+  })
+
   it('keeps a request together where its newest run is', () => {
     const groups = groupRuns([run('a', 'r1'), run('b'), run('c', 'r1'), run('d', 'r2')])
     expect(groups.map((g) => g.map((r) => r.name))).toEqual([['a', 'c'], ['b'], ['d']])
@@ -66,12 +95,12 @@ describe('Recent runs grouping', () => {
 
 describe('other actions', () => {
   it('builds the scheduled-job and collect requests', () => {
-    expect(otherActionRequest('cronjob', {cronJob: 'tvdb-sync', target: 'anime', pages: 0}, false))
+    expect(otherActionRequest('cronjob', {cronJob: 'tvdb-sync', target: 'anime', pages: 0, concurrency: 1}, false))
       .toEqual({kind: 'cronjob', cronJob: 'tvdb-sync', force: false})
-    expect(otherActionRequest('collect', {cronJob: '', target: 'manga', pages: 40}, true))
-      .toEqual({kind: 'collect', target: 'manga', concurrency: 1, force: true, pages: 40})
-    expect(otherActionRequest('collect', {cronJob: '', target: 'anime', pages: 40}, false))
-      .toEqual({kind: 'collect', target: 'anime', concurrency: 1, force: false})
+    expect(otherActionRequest('collect', {cronJob: '', target: 'manga', pages: 40, concurrency: 3}, true))
+      .toEqual({kind: 'collect', target: 'manga', concurrency: 3, force: true, pages: 40})
+    expect(otherActionRequest('collect', {cronJob: '', target: 'anime', pages: 40, concurrency: 9}, false))
+      .toEqual({kind: 'collect', target: 'anime', concurrency: 5, force: false})
   })
   it('shows commands without the init wrapper', () => {
     expect(commandLine(['/sbin/tini', '--', 'anime-scraper', 'sync'])).toBe('anime-scraper sync')

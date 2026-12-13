@@ -10,11 +10,12 @@ import {
   previewRequest,
   RequestResult,
   ScrapeApiError,
+  ScrapeRequest,
   SourceCatalog,
   startRequest,
 } from '../../services/api/scrapes'
 import RequestForm from './RequestForm'
-import {buildScrapeRequest, initialState, liveSources, RequestFormState, startLabel} from './scrapeRequest'
+import {buildScrapeRequest, initialState, liveSources, RequestFormState, seedValues, startLabel} from './scrapeRequest'
 
 // "Start a scrape" and "What this starts": the form, drawn from the source
 // registry, and the server's plan for it (summary and command per run), so
@@ -25,6 +26,12 @@ import {buildScrapeRequest, initialState, liveSources, RequestFormState, startLa
 export function commandLine(command: string[]): string {
   const c = command[0] === '/sbin/tini' && command[1] === '--' ? command.slice(2) : command
   return c[0] === '/bin/sh' && c[1] === '-c' && c.length === 3 ? c[2] : c.join(' ')
+}
+
+// The plan on screen is not the request's: still waiting for the debounce,
+// or for the preview to come back.
+export function planIsStale(request: ScrapeRequest, planned: ScrapeRequest, fetching: boolean): boolean {
+  return fetching || JSON.stringify(request) !== JSON.stringify(planned)
 }
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -60,6 +67,7 @@ function Form({catalog, onStarted, otherActions}: {
 }) {
   const [state, setState] = useState<RequestFormState>(() => initialState(catalog))
   const [busy, setBusy] = useState<string | null>(null)
+  const [started, setStarted] = useState<number | null>(null)
   const request = useMemo(() => buildScrapeRequest(catalog, state), [catalog, state])
   const n = request.sources.length
   const planned = useDebounced(request, 250)
@@ -76,6 +84,7 @@ function Form({catalog, onStarted, otherActions}: {
     mutationFn: (force: boolean) => startRequest(buildScrapeRequest(catalog, state, force)),
     onSuccess: (result) => {
       setBusy(null)
+      setStarted(result.runs.length)
       onStarted(result)
     },
     onError: (err: unknown) => {
@@ -88,14 +97,18 @@ function Form({catalog, onStarted, otherActions}: {
     mutation.mutate(force)
   }
   const change = (next: RequestFormState) => {
-    setState(next)
+    setState(seedValues(catalog, next))
     setBusy(null)
+    setStarted(null)
     mutation.reset()
   }
   const error = mutation.error instanceof ScrapeApiError && mutation.error.status !== 409
     ? mutation.error.message
     : mutation.error && !(mutation.error instanceof ScrapeApiError) ? String(mutation.error) : null
-  const planError = n === 0 ? null : plan.error instanceof Error ? plan.error.message : null
+  // Start waits for the plan of exactly this request: the button never
+  // starts something other than what "What this starts" shows.
+  const stale = planIsStale(request, planned, plan.isFetching)
+  const planError = n === 0 || stale ? null : plan.error instanceof Error ? plan.error.message : null
   const exclusive = liveSources(catalog, state).filter((s) => s.exclusive).map((s) => s.label)
 
   const footer = (
@@ -113,8 +126,13 @@ function Form({catalog, onStarted, otherActions}: {
       <div className="flex flex-wrap items-center gap-4">
         <Button color={ButtonColor.blue} showLabel size="md"
                 label={mutation.isLoading ? 'Starting…' : startLabel(n)}
-                disabled={n === 0 || mutation.isLoading || !!busy || !!planError} onClick={() => start(false)}/>
+                disabled={n === 0 || stale || mutation.isLoading || !!busy || !!planError} onClick={() => start(false)}/>
         {planError && <span className="text-sm text-weeb-amber">{planError}</span>}
+        {started !== null && !planError && (
+          <span className="text-sm text-weeb-green" role="status">
+            Started {started === 1 ? '1 run' : `${started} runs`} — see Recent runs
+          </span>
+        )}
       </div>
     </div>
   )
@@ -128,7 +146,7 @@ function Form({catalog, onStarted, otherActions}: {
         <Panel title="What this starts"
                actions={plan.isFetching ? <Loader size="sm" block={false}/> : undefined}>
           <div className="space-y-3">
-            <PlanList runs={n === 0 ? [] : plan.data} error={planError} loading={plan.isLoading}/>
+            <PlanList runs={n === 0 ? [] : plan.data} error={planError} loading={plan.isLoading || (stale && !plan.data)}/>
             <p className="m-0 text-[13px] text-weeb-fg-muted leading-relaxed">
               One run per source, grouped as one request in Recent runs.
               {exclusive.length > 0 && ` ${exclusive.join(' and ')} still ${exclusive.length === 1 ? 'runs' : 'run'} one scrape at a time.`}

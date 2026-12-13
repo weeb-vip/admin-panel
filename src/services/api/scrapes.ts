@@ -289,6 +289,8 @@ export interface OptionChoice {
   value: string
   label: string
   media?: Media[]
+  // Always in the list: shown ticked and locked.
+  required?: boolean
 }
 
 export interface SourceOption {
@@ -319,6 +321,8 @@ export interface SourceCatalog {
   media: { id: Media, label: string }[]
   scopes: { id: TitleScope, label: string, help?: string, fields: ScopeField[] | null }[]
   seasons: string[]
+  // The years a season or year scope takes.
+  years: { min: number, max: number }
   sources: ScrapeSource[]
 }
 

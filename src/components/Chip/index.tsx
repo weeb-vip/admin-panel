@@ -34,6 +34,8 @@ interface ChipProps {
   role?: string
   ariaSelected?: boolean
   ariaPressed?: boolean
+  // For role="radio": whether this one is picked.
+  ariaChecked?: boolean
 }
 
 export default function Chip({
@@ -52,6 +54,7 @@ export default function Chip({
   role,
   ariaSelected,
   ariaPressed,
+  ariaChecked,
 }: ChipProps) {
   const classes = [
     'chip',
@@ -76,7 +79,7 @@ export default function Chip({
   if (onClick) {
     return (
       <button type="button" className={classes} style={style} title={title} onClick={onClick} role={role} disabled={disabled}
-              aria-selected={ariaSelected} aria-pressed={ariaPressed}>
+              aria-selected={ariaSelected} aria-pressed={ariaPressed} aria-checked={ariaChecked}>
         {body}
       </button>
     )

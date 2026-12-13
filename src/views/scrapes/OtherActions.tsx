@@ -17,10 +17,10 @@ const CRONJOBS = [
 
 type Action = 'cronjob' | 'collect'
 
-export function otherActionRequest(action: Action, f: { cronJob: string, target: 'anime' | 'manga', pages: number }, force: boolean): TriggerRequest {
+export function otherActionRequest(action: Action, f: { cronJob: string, target: 'anime' | 'manga', pages: number, concurrency: number }, force: boolean): TriggerRequest {
   if (action === 'cronjob') return {kind: 'cronjob', cronJob: f.cronJob, force}
   return {
-    kind: 'collect', target: f.target, concurrency: 1, force,
+    kind: 'collect', target: f.target, concurrency: Math.min(5, Math.max(1, Math.trunc(f.concurrency) || 1)), force,
     ...(f.target === 'manga' && f.pages > 0 ? {pages: f.pages} : {}),
   }
 }
@@ -29,11 +29,12 @@ export default function OtherActions({onStarted}: { onStarted: (run: ScrapeRun) 
   const [cronJob, setCronJob] = useState(CRONJOBS[0].name)
   const [target, setTarget] = useState<'anime' | 'manga'>('anime')
   const [pages, setPages] = useState(0)
+  const [concurrency, setConcurrency] = useState(1)
   const [busy, setBusy] = useState<{ action: Action, message: string } | null>(null)
 
   const mutation = useMutation({
     mutationFn: ({action, force}: { action: Action, force: boolean }) =>
-      triggerScrape(otherActionRequest(action, {cronJob, target, pages}, force)),
+      triggerScrape(otherActionRequest(action, {cronJob, target, pages, concurrency}, force)),
     onSuccess: (run) => {
       setBusy(null)
       onStarted(run)
@@ -47,7 +48,9 @@ export default function OtherActions({onStarted}: { onStarted: (run: ScrapeRun) 
     mutation.reset()
     mutation.mutate({action, force})
   }
-  const error = mutation.error instanceof ScrapeApiError && mutation.error.status !== 409 ? mutation.error.message : null
+  const error = mutation.error instanceof ScrapeApiError && mutation.error.status !== 409
+    ? mutation.error.message
+    : mutation.error && !(mutation.error instanceof ScrapeApiError) ? String(mutation.error) : null
 
   return (
     <Panel title="Other actions">
@@ -74,6 +77,10 @@ export default function OtherActions({onStarted}: { onStarted: (run: ScrapeRun) 
               <input aria-label="Ranking pages (0 = default)" title="Ranking pages (0 = default)" type="number" min={0} max={1700}
                      className="field w-24" value={pages} onChange={(e) => setPages(parseInt(e.target.value, 10) || 0)}/>
             )}
+            <select aria-label="Pages at once" title="Pages at once" className="field w-auto" value={concurrency}
+                    onChange={(e) => setConcurrency(parseInt(e.target.value, 10))}>
+              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} at once{n === 1 ? ' (gentlest)' : ''}</option>)}
+            </select>
             <Button color={ButtonColor.transparent} showLabel label="Collect" disabled={mutation.isLoading} onClick={() => run('collect')}/>
           </div>
           {target === 'manga' && <p className="field-hint">Ranking pages to walk (0 = the scraper's default).</p>}

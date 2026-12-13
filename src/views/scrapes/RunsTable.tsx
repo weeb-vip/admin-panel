@@ -1,4 +1,4 @@
-import React, {useState} from 'react'
+import React, {useEffect, useRef, useState} from 'react'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {differenceInSeconds, formatDistanceToNowStrict} from 'date-fns'
 import {cancelRun, ScrapeRun} from '../../services/api/scrapes'
@@ -63,9 +63,16 @@ export function groupRuns(runs: ScrapeRun[]): ScrapeRun[][] {
 interface Props {
   runs: ScrapeRun[]
   onSelect: (name: string) => void
+  // A request just started here: its group is scrolled to and highlighted.
+  highlight?: string
 }
 
-export default function RunsTable({runs, onSelect}: Props) {
+export default function RunsTable({runs, onSelect, highlight}: Props) {
+  const freshRow = useRef<HTMLTableRowElement | null>(null)
+  const shown = !!highlight && runs.some((r) => r.request === highlight)
+  useEffect(() => {
+    if (shown) freshRow.current?.scrollIntoView({behavior: 'smooth', block: 'center'})
+  }, [shown, highlight])
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState<string | null>(null)
   const cancel = useMutation({
@@ -100,14 +107,15 @@ export default function RunsTable({runs, onSelect}: Props) {
         return (
           <React.Fragment key={run.name}>
           {group.length > 1 && i === 0 && (
-            <tr className="run-group-head">
+            <tr className={`run-group-head${run.request === highlight ? ' is-fresh' : ''}`}
+                ref={run.request === highlight ? freshRow : undefined}>
               <td colSpan={6}>
-                One request · {group.length} runs
+                {run.request === highlight ? 'Just started' : 'One request'} · {group.length} runs
                 <span className="text-weeb-fg-muted"> · {formatDistanceToNowStrict(new Date(run.createdAt), {addSuffix: true})} · {run.triggeredBy}</span>
               </td>
             </tr>
           )}
-          <tr className={`is-clickable align-top${group.length > 1 ? ' run-in-group' : ''}`}
+          <tr className={`is-clickable align-top${group.length > 1 ? ' run-in-group' : ''}${highlight && run.request === highlight ? ' is-fresh' : ''}`}
               onClick={() => onSelect(run.name)}>
             <td className="hidden sm:table-cell">
               <Chip size="sm" tone={runStatusText(run).tone} dot live={run.status === 'running'}>

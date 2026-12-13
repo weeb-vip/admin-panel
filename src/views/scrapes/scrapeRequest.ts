@@ -56,7 +56,7 @@ export function initialState(catalog: SourceCatalog, now = new Date()): RequestF
   for (const src of catalog.sources) {
     if (!whyNot(src, state.media, state.scope)) state.picked[src.id] = true
   }
-  return state
+  return seedValues(catalog, state)
 }
 
 export const seasonLabel = (s: string) => s[0] + s.slice(1).toLowerCase()
@@ -126,6 +126,9 @@ export function choicesFor(opt: SourceOption, media: Media) {
 }
 
 export interface VisibleOption {
+  // The option as the form shows it: for an id several sources share, the
+  // first one's, with the tightest min and max of them all and its default
+  // clamped into them.
   option: SourceOption
   // The live sources that take it, in registry order.
   sources: ScrapeSource[]
@@ -139,27 +142,69 @@ export function visibleOptions(catalog: SourceCatalog, state: RequestFormState):
     for (const opt of src.options) {
       if (!applies(opt, state.media, state.scope)) continue
       const seen = out.find((o) => o.option.id === opt.id)
-      if (seen) seen.sources.push(src)
-      else out.push({option: opt, sources: [src]})
+      if (!seen) {
+        out.push({option: {...opt}, sources: [src]})
+        continue
+      }
+      seen.sources.push(src)
+      const o = seen.option
+      if (opt.min !== undefined) o.min = o.min === undefined ? opt.min : Math.max(o.min, opt.min)
+      if (opt.max !== undefined) o.max = o.max === undefined ? opt.max : Math.min(o.max, opt.max)
     }
+  }
+  for (const {option} of out) {
+    if (option.type === 'int') option.default = clampInt(option.default as number, option)
   }
   return out
 }
 
-export function optionValue(state: RequestFormState, opt: SourceOption): OptionValue {
-  const v = state.values[opt.id]
-  if (v === undefined) return opt.default
-  return v
+// A number into the option's range; anything that is not a number is its
+// default (or its minimum).
+export function clampInt(v: unknown, opt: Pick<SourceOption, 'min' | 'max' | 'default'>): number {
+  let n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN
+  if (!Number.isFinite(n)) {
+    n = typeof opt.default === 'number' && Number.isFinite(opt.default) ? opt.default : (opt.min ?? 0)
+  }
+  n = Math.trunc(n)
+  if (opt.min !== undefined) n = Math.max(opt.min, n)
+  if (opt.max !== undefined) n = Math.min(opt.max, n)
+  return n
 }
 
-// The value to send: choices narrowed to what this media offers.
-function sendValue(state: RequestFormState, opt: SourceOption): OptionValue {
-  const v = optionValue(state, opt)
-  if (opt.type === 'choices' && Array.isArray(v)) {
-    const allowed = choicesFor(opt, state.media).map((c) => c.value)
-    return v.filter((x) => allowed.includes(x))
+export const clampYear = (catalog: SourceCatalog, year: unknown) =>
+  clampInt(year, {min: catalog.years.min, max: catalog.years.max, default: new Date().getFullYear()})
+
+// A choice list with its required choices in, narrowed to the media.
+function normalChoices(opt: SourceOption, media: Media, v: unknown): string[] {
+  const allowed = choicesFor(opt, media)
+  const picked = Array.isArray(v) ? v : (opt.default as string[])
+  const out = allowed.filter((c) => c.required || picked.includes(c.value)).map((c) => c.value)
+  return out
+}
+
+// The value the form shows and sends for a (visible, merged) option.
+export function optionValue(state: RequestFormState, opt: SourceOption): OptionValue {
+  const v = state.values[opt.id]
+  switch (opt.type) {
+    case 'int':
+      return clampInt(v === undefined ? opt.default : v, opt)
+    case 'choices':
+      return normalChoices(opt, state.media, v)
+    default:
+      return v === undefined ? opt.default : v
   }
-  return v
+}
+
+// Stores the shown value of every visible option that has none yet, so the
+// value on screen is the one every source is sent.
+export function seedValues(catalog: SourceCatalog, state: RequestFormState): RequestFormState {
+  let values = state.values
+  for (const {option} of visibleOptions(catalog, state)) {
+    if (values[option.id] === undefined) {
+      values = {...values, [option.id]: optionValue(state, option)}
+    }
+  }
+  return values === state.values ? state : {...state, values}
 }
 
 // A dry run that some live source cannot honour: those sources would write
@@ -180,16 +225,19 @@ export function buildScrapeRequest(catalog: SourceCatalog, state: RequestFormSta
   const fields = scopeFields(catalog, state.scope)
   const scope: ScrapeRequest['scope'] = {type: state.scope}
   if (fields.includes('season')) scope.season = state.season
-  if (fields.includes('year')) scope.year = state.year
+  if (fields.includes('year')) scope.year = clampYear(catalog, state.year)
   if (fields.includes('titles')) scope.titles = splitTitles(state.titles)
   if (fields.includes('since')) scope.since = state.since
+  const shownOptions = visibleOptions(catalog, state)
   const req: ScrapeRequest = {
     media: state.media,
     scope,
     sources: liveSources(catalog, state).map((src) => {
       const options: Record<string, OptionValue> = {}
       for (const opt of src.options) {
-        if (applies(opt, state.media, state.scope)) options[opt.id] = sendValue(state, opt)
+        // The shown (merged) option's value, the same for every source.
+        const shown = shownOptions.find((o) => o.option.id === opt.id)
+        if (shown && applies(opt, state.media, state.scope)) options[opt.id] = optionValue(state, shown.option)
       }
       return Object.keys(options).length ? {id: src.id, options} : {id: src.id}
     }),

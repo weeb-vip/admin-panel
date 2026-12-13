@@ -62,6 +62,10 @@
     "SUMMER",
     "FALL"
   ],
+  "years": {
+    "min": 1917,
+    "max": 2028
+  },
   "sources": [
     {
       "id": "mal",
@@ -91,8 +95,8 @@
             },
             {
               "scope": "updated",
-              "supported": false,
-              "reason": "MyAnimeList has no \"recently changed\" list"
+              "supported": true,
+              "note": "Titles whose links were collected in the window (MyAnimeList has no change feed); hours round up to a day."
             },
             {
               "scope": "catalog",
@@ -128,7 +132,7 @@
             {
               "scope": "updated",
               "supported": false,
-              "reason": "MyAnimeList has no \"recently changed\" list"
+              "reason": "MyAnimeList has no change feed, and its new-links scrape is anime only"
             },
             {
               "scope": "catalog",
@@ -147,6 +151,7 @@
         {
           "id": "data",
           "label": "Data to fetch",
+          "help": "The main page is always fetched.",
           "type": "choices",
           "default": [
             "main",
@@ -155,7 +160,8 @@
           "choices": [
             {
               "value": "main",
-              "label": "Main page"
+              "label": "Main page",
+              "required": true
             },
             {
               "value": "characters",
