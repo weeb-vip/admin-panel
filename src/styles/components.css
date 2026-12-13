@@ -1275,6 +1275,54 @@ select.field--sm {
   transition: width 0.3s;
 }
 
+/* ── Source rows (Start a scrape › From) ──
+   A checkbox row per source: ticked rows take the accent tint, rows that
+   cannot do the chosen titles fade and say why. */
+.source-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--weeb-border);
+  border-radius: var(--weeb-radius);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.source-row input {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: var(--weeb-accent);
+}
+.source-row:hover:not(.is-off):not(.is-on) {
+  background: var(--weeb-surface-hover);
+}
+.source-row.is-on {
+  border-color: color-mix(in oklch, var(--weeb-accent) 45%, var(--weeb-border));
+  background: color-mix(in oklch, var(--weeb-accent) 10%, transparent);
+}
+.source-row.is-off {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── Grouped runs (Recent runs) ──
+   The runs one scrape request started: a quiet header row, then the runs
+   with an accent rule down their left edge. */
+.data-table tr.run-group-head td {
+  padding-top: 10px;
+  padding-bottom: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--weeb-fg-secondary);
+  background: var(--weeb-surface);
+  box-shadow: inset 3px 0 0 var(--weeb-accent);
+}
+.data-table tr.run-in-group > td:first-child {
+  box-shadow: inset 3px 0 0 var(--weeb-accent);
+}
+
 /* ── Segmented tabs ──
    Chips in a row, as Tabs' `pill` variant draws them. */
 .seg {

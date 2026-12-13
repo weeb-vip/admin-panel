@@ -1,0 +1,507 @@
+{
+  "media": [
+    {
+      "id": "anime",
+      "label": "Anime"
+    },
+    {
+      "id": "manga",
+      "label": "Manga"
+    }
+  ],
+  "scopes": [
+    {
+      "id": "season",
+      "label": "A season",
+      "help": "Every title airing that season.",
+      "fields": [
+        "season",
+        "year"
+      ]
+    },
+    {
+      "id": "year",
+      "label": "A year",
+      "help": "Every title that started that year.",
+      "fields": [
+        "year"
+      ]
+    },
+    {
+      "id": "ids",
+      "label": "Specific titles",
+      "help": "Only the titles you paste.",
+      "fields": [
+        "titles"
+      ]
+    },
+    {
+      "id": "updated",
+      "label": "Recently updated",
+      "help": "Titles the source changed recently.",
+      "fields": [
+        "since"
+      ]
+    },
+    {
+      "id": "catalog",
+      "label": "Titles we have",
+      "help": "Refresh every title already in our catalogue.",
+      "fields": null
+    },
+    {
+      "id": "all",
+      "label": "Everything",
+      "help": "Walk the source's whole catalogue, adding what we don't have.",
+      "fields": null
+    }
+  ],
+  "seasons": [
+    "WINTER",
+    "SPRING",
+    "SUMMER",
+    "FALL"
+  ],
+  "sources": [
+    {
+      "id": "mal",
+      "label": "MyAnimeList",
+      "description": "Scrapes MAL's pages with a headless browser. One MAL scrape runs at a time.",
+      "exclusive": true,
+      "titleFormats": "MAL URLs or ids",
+      "media": [
+        {
+          "media": "anime",
+          "supported": true,
+          "scopes": [
+            {
+              "scope": "season",
+              "supported": true,
+              "note": "Scrapes the season's MAL page and every anime on it."
+            },
+            {
+              "scope": "year",
+              "supported": true,
+              "note": "Re-scrapes every anime we hold for the year."
+            },
+            {
+              "scope": "ids",
+              "supported": true,
+              "note": "Scrapes the pasted anime pages."
+            },
+            {
+              "scope": "updated",
+              "supported": false,
+              "reason": "MyAnimeList has no \"recently changed\" list"
+            },
+            {
+              "scope": "catalog",
+              "supported": true,
+              "note": "Re-scrapes every anime page we have a link for: days of crawling."
+            },
+            {
+              "scope": "all",
+              "supported": true,
+              "note": "Collects every anime link from MAL's index, then scrapes them all: days of crawling."
+            }
+          ]
+        },
+        {
+          "media": "manga",
+          "supported": true,
+          "scopes": [
+            {
+              "scope": "season",
+              "supported": false,
+              "reason": "Seasons are anime only"
+            },
+            {
+              "scope": "year",
+              "supported": false,
+              "reason": "MyAnimeList's year re-scrape is anime only"
+            },
+            {
+              "scope": "ids",
+              "supported": true,
+              "note": "Scrapes the pasted manga pages."
+            },
+            {
+              "scope": "updated",
+              "supported": false,
+              "reason": "MyAnimeList has no \"recently changed\" list"
+            },
+            {
+              "scope": "catalog",
+              "supported": true,
+              "note": "Re-scrapes every manga page we have a link for: days of crawling."
+            },
+            {
+              "scope": "all",
+              "supported": true,
+              "note": "Collects manga links from MAL's ranking, then scrapes them all: days of crawling."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "data",
+          "label": "Data to fetch",
+          "type": "choices",
+          "default": [
+            "main",
+            "characters"
+          ],
+          "choices": [
+            {
+              "value": "main",
+              "label": "Main page"
+            },
+            {
+              "value": "characters",
+              "label": "Characters"
+            },
+            {
+              "value": "episodes",
+              "label": "Episodes",
+              "media": [
+                "anime"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "concurrency",
+          "label": "Pages at once (1 is gentlest on MAL)",
+          "short": "%d at once",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "id": "anilist",
+      "label": "AniList",
+      "description": "Syncs titles from AniList's API, matched to ours by external id and merged field by field.",
+      "exclusive": false,
+      "titleFormats": "AniList URLs or ids",
+      "media": [
+        {
+          "media": "anime",
+          "supported": true,
+          "scopes": [
+            {
+              "scope": "season",
+              "supported": true,
+              "note": "One season's anime on AniList: minutes."
+            },
+            {
+              "scope": "year",
+              "supported": true,
+              "note": "Every anime that started that year, by start date: minutes."
+            },
+            {
+              "scope": "ids",
+              "supported": true,
+              "note": "Syncs the pasted AniList titles."
+            },
+            {
+              "scope": "updated",
+              "supported": true,
+              "note": "What AniList changed in the window; stops at AniList's 5,000-result cap."
+            },
+            {
+              "scope": "catalog",
+              "supported": true,
+              "note": "Looks up our MAL ids on AniList, 50 a request (about 240 requests for 12,000 anime), then merges each title it finds."
+            },
+            {
+              "scope": "all",
+              "supported": true,
+              "note": "Walks AniList's whole anime catalogue by start date: about 3 hours."
+            }
+          ]
+        },
+        {
+          "media": "manga",
+          "supported": true,
+          "scopes": [
+            {
+              "scope": "season",
+              "supported": false,
+              "reason": "Seasons are anime only"
+            },
+            {
+              "scope": "year",
+              "supported": true,
+              "note": "Every manga that started that year, by start date: minutes."
+            },
+            {
+              "scope": "ids",
+              "supported": true,
+              "note": "Syncs the pasted AniList titles."
+            },
+            {
+              "scope": "updated",
+              "supported": true,
+              "note": "What AniList changed in the window; stops at AniList's 5,000-result cap."
+            },
+            {
+              "scope": "catalog",
+              "supported": true,
+              "note": "Looks up our MAL ids on AniList, 50 a request (about 1,650 requests for 82,000 works), then merges each title it finds."
+            },
+            {
+              "scope": "all",
+              "supported": true,
+              "note": "Walks AniList's whole manga catalogue (100,000+ titles) by start date: most of a day."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "includeMatched",
+          "label": "Include titles already matched to AniList",
+          "short": "matched ones too",
+          "type": "bool",
+          "default": false,
+          "scopes": [
+            "catalog"
+          ]
+        },
+        {
+          "id": "limit",
+          "label": "At most … titles per source (0 = no cap)",
+          "short": "at most %d",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 50000
+        },
+        {
+          "id": "dryRun",
+          "label": "Dry run — show changes, write nothing",
+          "short": "dry run",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "tvdb",
+      "label": "TheTVDB",
+      "description": "Derives seasons for anime with a TheTVDB id and republishes every link, so episodes and artwork refresh.",
+      "exclusive": false,
+      "titleFormats": "",
+      "media": [
+        {
+          "media": "anime",
+          "supported": true,
+          "scopes": [
+            {
+              "scope": "season",
+              "supported": false,
+              "reason": "TheTVDB sync refreshes the anime we have linked; it cannot pick titles"
+            },
+            {
+              "scope": "year",
+              "supported": false,
+              "reason": "TheTVDB sync refreshes the anime we have linked; it cannot pick titles"
+            },
+            {
+              "scope": "ids",
+              "supported": false,
+              "reason": "TheTVDB sync refreshes the anime we have linked; it cannot pick titles"
+            },
+            {
+              "scope": "updated",
+              "supported": false,
+              "reason": "TheTVDB sync has no change window"
+            },
+            {
+              "scope": "catalog",
+              "supported": true,
+              "note": "Derives seasons for unlinked anime, then republishes every TheTVDB link: about an hour."
+            },
+            {
+              "scope": "all",
+              "supported": false,
+              "reason": "TheTVDB sync never adds titles: pick Titles we have"
+            }
+          ]
+        },
+        {
+          "media": "manga",
+          "supported": false,
+          "reason": "TheTVDB has no manga"
+        }
+      ],
+      "options": [
+        {
+          "id": "deriveAll",
+          "label": "Re-derive anime that already have a link (thousands of TheTVDB calls)",
+          "short": "re-derive linked",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "mangadex",
+      "label": "MangaDex",
+      "description": "Matches MangaDex manga to our works by their MAL link and records their MangaUpdates link and tags. Never creates a title.",
+      "exclusive": false,
+      "titleFormats": "MangaDex title URLs or manga ids (UUIDs)",
+      "media": [
+        {
+          "media": "anime",
+          "supported": false,
+          "reason": "MangaDex has no anime"
+        },
+        {
+          "media": "manga",
+          "supported": true,
+          "scopes": [
+            {
+              "scope": "season",
+              "supported": false,
+              "reason": "Only matches titles we already have"
+            },
+            {
+              "scope": "year",
+              "supported": false,
+              "reason": "Only matches titles we already have"
+            },
+            {
+              "scope": "ids",
+              "supported": true,
+              "note": "Matches the pasted MangaDex manga, if they are ours."
+            },
+            {
+              "scope": "updated",
+              "supported": true,
+              "note": "What MangaDex changed in the window, matched to our titles."
+            },
+            {
+              "scope": "catalog",
+              "supported": true,
+              "note": "Walks all of MangaDex (about a thousand requests of 100 manga) and matches the titles that are ours."
+            },
+            {
+              "scope": "all",
+              "supported": false,
+              "reason": "Only matches titles we already have"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "limit",
+          "label": "At most … titles per source (0 = no cap)",
+          "short": "at most %d",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 50000
+        },
+        {
+          "id": "maxRead",
+          "label": "Read at most … records, ours or not (0 = no cap)",
+          "short": "read at most %d",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 1000000
+        },
+        {
+          "id": "dryRun",
+          "label": "Dry run — show changes, write nothing",
+          "short": "dry run",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "mangaupdates",
+      "label": "MangaUpdates",
+      "description": "Refreshes the MangaUpdates series MangaDex tied to our works: publication status, volumes, chapters. Never creates a title.",
+      "exclusive": false,
+      "titleFormats": "MangaUpdates series URLs, ids or slugs",
+      "media": [
+        {
+          "media": "anime",
+          "supported": false,
+          "reason": "MangaUpdates has no anime"
+        },
+        {
+          "media": "manga",
+          "supported": true,
+          "scopes": [
+            {
+              "scope": "season",
+              "supported": false,
+              "reason": "Only matches titles we already have"
+            },
+            {
+              "scope": "year",
+              "supported": false,
+              "reason": "Only matches titles we already have"
+            },
+            {
+              "scope": "ids",
+              "supported": true,
+              "note": "Fetches the pasted series, if a work of ours is tied to them."
+            },
+            {
+              "scope": "updated",
+              "supported": false,
+              "reason": "Refreshes stalest first instead: pick Titles we have"
+            },
+            {
+              "scope": "catalog",
+              "supported": true,
+              "note": "Every work MangaDex tied to a MangaUpdates series, least recently fetched first."
+            },
+            {
+              "scope": "all",
+              "supported": false,
+              "reason": "Only matches titles we already have"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "limit",
+          "label": "At most … titles per source (0 = no cap)",
+          "short": "at most %d",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 50000
+        },
+        {
+          "id": "maxRead",
+          "label": "Read at most … records, ours or not (0 = no cap)",
+          "short": "read at most %d",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 1000000
+        },
+        {
+          "id": "dryRun",
+          "label": "Dry run — show changes, write nothing",
+          "short": "dry run",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    }
+  ]
+}

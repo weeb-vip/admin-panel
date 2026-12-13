@@ -7,6 +7,7 @@ import Chip from '../../components/Chip'
 import EmptyState from '../../components/EmptyState'
 import SegBar from './run/SegBar'
 import {runStatusText} from './run/format'
+import {commandLine} from './StartScrape'
 
 // Item progress under a run's summary: a bar of what finished out of what is
 // known, and how many failed.
@@ -35,6 +36,28 @@ function duration(run: ScrapeRun, now: Date): string {
   if (s < 60) return `${s}s`
   if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`
   return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`
+}
+
+// Runs one scrape request started stay together, in the place of the
+// request's newest run; every other run is a group of one.
+export function groupRuns(runs: ScrapeRun[]): ScrapeRun[][] {
+  const groups: ScrapeRun[][] = []
+  const byRequest = new Map<string, ScrapeRun[]>()
+  for (const run of runs) {
+    if (!run.request) {
+      groups.push([run])
+      continue
+    }
+    const group = byRequest.get(run.request)
+    if (group) {
+      group.push(run)
+    } else {
+      const g = [run]
+      byRequest.set(run.request, g)
+      groups.push(g)
+    }
+  }
+  return groups
 }
 
 interface Props {
@@ -72,11 +95,19 @@ export default function RunsTable({runs, onSelect}: Props) {
       </tr>
       </thead>
       <tbody>
-      {runs.map((run) => {
+      {groupRuns(runs).map((group) => group.map((run, i) => {
         const active = run.status === 'pending' || run.status === 'running'
         return (
-          <tr key={run.name}
-              className="is-clickable align-top"
+          <React.Fragment key={run.name}>
+          {group.length > 1 && i === 0 && (
+            <tr className="run-group-head">
+              <td colSpan={6}>
+                One request · {group.length} runs
+                <span className="text-weeb-fg-muted"> · {formatDistanceToNowStrict(new Date(run.createdAt), {addSuffix: true})} · {run.triggeredBy}</span>
+              </td>
+            </tr>
+          )}
+          <tr className={`is-clickable align-top${group.length > 1 ? ' run-in-group' : ''}`}
               onClick={() => onSelect(run.name)}>
             <td className="hidden sm:table-cell">
               <Chip size="sm" tone={runStatusText(run).tone} dot live={run.status === 'running'}>
@@ -96,7 +127,7 @@ export default function RunsTable({runs, onSelect}: Props) {
               <div className="font-medium truncate" title={run.summary}>{run.summary}</div>
               <ProgressLine run={run}/>
               <div className="num text-weeb-fg-muted !text-[11px] truncate mt-0.5" title={run.command?.join(' ')}>
-                {run.command?.join(' ')}
+                {run.command && commandLine(run.command)}
               </div>
               {/* Under 1280px the started / took / by columns fold into one line here. */}
               <div className="xl:hidden num text-weeb-fg-muted !text-[11px] truncate mt-0.5"
@@ -131,8 +162,9 @@ export default function RunsTable({runs, onSelect}: Props) {
               ))}
             </td>
           </tr>
+          </React.Fragment>
         )
-      })}
+      }))}
       </tbody>
     </table>
     </div>

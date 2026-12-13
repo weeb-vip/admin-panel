@@ -1,0 +1,91 @@
+import React, {useState} from 'react'
+import {useMutation} from '@tanstack/react-query'
+import Button, {ButtonColor} from '../../components/Button'
+import Panel from '../../components/Panel'
+import ErrorBanner from '../../components/ErrorBanner'
+import {ScrapeApiError, ScrapeRun, triggerScrape, TriggerRequest} from '../../services/api/scrapes'
+
+// The two things that are not a scrape request: run a CronJob exactly as
+// scheduled, and MAL's link collection (maintenance: it finds pages to
+// scrape later and scrapes none of them).
+
+const CRONJOBS = [
+  {name: 'anime-scraper', label: 'Weekly new-anime scrape (anime-scraper)'},
+  {name: 'anime-scraper-yearly', label: 'Yearly re-scrape of this year (anime-scraper-yearly)'},
+  {name: 'tvdb-sync', label: 'TheTVDB sync (tvdb-sync)'},
+]
+
+type Action = 'cronjob' | 'collect'
+
+export function otherActionRequest(action: Action, f: { cronJob: string, target: 'anime' | 'manga', pages: number }, force: boolean): TriggerRequest {
+  if (action === 'cronjob') return {kind: 'cronjob', cronJob: f.cronJob, force}
+  return {
+    kind: 'collect', target: f.target, concurrency: 1, force,
+    ...(f.target === 'manga' && f.pages > 0 ? {pages: f.pages} : {}),
+  }
+}
+
+export default function OtherActions({onStarted}: { onStarted: (run: ScrapeRun) => void }) {
+  const [cronJob, setCronJob] = useState(CRONJOBS[0].name)
+  const [target, setTarget] = useState<'anime' | 'manga'>('anime')
+  const [pages, setPages] = useState(0)
+  const [busy, setBusy] = useState<{ action: Action, message: string } | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: ({action, force}: { action: Action, force: boolean }) =>
+      triggerScrape(otherActionRequest(action, {cronJob, target, pages}, force)),
+    onSuccess: (run) => {
+      setBusy(null)
+      onStarted(run)
+    },
+    onError: (err: unknown, {action}) => {
+      if (err instanceof ScrapeApiError && err.status === 409) setBusy({action, message: err.message})
+    },
+  })
+  const run = (action: Action, force = false) => {
+    setBusy(null)
+    mutation.reset()
+    mutation.mutate({action, force})
+  }
+  const error = mutation.error instanceof ScrapeApiError && mutation.error.status !== 409 ? mutation.error.message : null
+
+  return (
+    <Panel title="Other actions">
+      <div className="space-y-5">
+        <div>
+          <label className="field-label" htmlFor="other-cronjob">Scheduled job — run now, exactly as scheduled</label>
+          <div className="flex flex-wrap gap-2">
+            <select id="other-cronjob" className="field flex-1 min-w-0 basis-56" value={cronJob} onChange={(e) => setCronJob(e.target.value)}>
+              {CRONJOBS.map((c) => <option key={c.name} value={c.name}>{c.label}</option>)}
+            </select>
+            <Button color={ButtonColor.transparent} showLabel label="Run" disabled={mutation.isLoading} onClick={() => run('cronjob')}/>
+          </div>
+        </div>
+        <div>
+          <span className="field-label">Collect links — MyAnimeList only: finds pages to scrape later, scrapes none</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <select aria-label="Links for" className="field w-32" value={target} onChange={(e) => setTarget(e.target.value as 'anime' | 'manga')}>
+              <option value="anime">Anime</option>
+              <option value="manga">Manga</option>
+            </select>
+            {target === 'manga' && (
+              <input aria-label="Ranking pages (0 = default)" title="Ranking pages (0 = default)" type="number" min={0} max={1700}
+                     className="field w-24" value={pages} onChange={(e) => setPages(parseInt(e.target.value, 10) || 0)}/>
+            )}
+            <Button color={ButtonColor.transparent} showLabel label="Collect" disabled={mutation.isLoading} onClick={() => run('collect')}/>
+          </div>
+          {target === 'manga' && <p className="field-hint">Ranking pages to walk (0 = the scraper's default).</p>}
+        </div>
+        {busy && (
+          <ErrorBanner severity="warning" message={busy.message.replace(/^a scrape is already running: /, 'Already running: ')}>
+            <div className="flex flex-wrap gap-2">
+              <Button color={ButtonColor.red} label="Start anyway" showLabel size="xs" onClick={() => run(busy.action, true)}/>
+              <Button color={ButtonColor.transparent} label="Never mind" showLabel size="xs" onClick={() => setBusy(null)}/>
+            </div>
+          </ErrorBanner>
+        )}
+        {error && <ErrorBanner message={error}/>}
+      </div>
+    </Panel>
+  )
+}

@@ -1,8 +1,9 @@
 import React from 'react'
 import {useNavigate} from 'react-router-dom'
-import {useQuery} from '@tanstack/react-query'
-import {listRuns, ScrapeRun} from '../../services/api/scrapes'
-import TriggerForm from './TriggerForm'
+import {useQuery, useQueryClient} from '@tanstack/react-query'
+import {listRuns, RequestResult, ScrapeRun} from '../../services/api/scrapes'
+import StartScrape from './StartScrape'
+import OtherActions from './OtherActions'
 import RunsTable from './RunsTable'
 import PageHeader from '../../components/PageHeader'
 import Panel from '../../components/Panel'
@@ -11,33 +12,38 @@ import ErrorBanner from '../../components/ErrorBanner'
 
 export default function Scrapes() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const runs = useQuery({
     queryKey: ['scrape-runs'],
     queryFn: listRuns,
     refetchInterval: 5000,
   })
   const open = (name: string) => navigate(`/scrapes/${encodeURIComponent(name)}`)
+  // One run opens it; several stay here, where Recent runs shows them grouped.
+  const started = (result: RequestResult) => {
+    if (result.runs.length === 1) open(result.runs[0].name)
+    else queryClient.invalidateQueries(['scrape-runs'])
+  }
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Scrapes" description="Start a scrape of MyAnimeList or TheTVDB, or an AniList sync, and follow it item by item."/>
+      <PageHeader title="Scrapes"
+                  description="Pick what, which titles and from where; the same three questions for every source. Then follow each run item by item."/>
 
-      <div className="grid gap-6 grid-cols-[minmax(0,1fr)] 2xl:grid-cols-[24rem_minmax(0,1fr)] items-start">
-        <TriggerForm onStarted={(run: ScrapeRun) => open(run.name)}/>
+      <StartScrape onStarted={started} otherActions={<OtherActions onStarted={(run: ScrapeRun) => open(run.name)}/>}/>
 
-        <Panel title="Recent runs" padded={false}
-               actions={runs.isFetching && !runs.isLoading
-                 ? <Loader size="sm" block={false}/>
-                 : undefined}>
-          {runs.isLoading && <Loader/>}
-          {runs.isError && (
-            <div className="p-4">
-              <ErrorBanner message="Could not load runs" detail={String((runs.error as Error).message)}/>
-            </div>
-          )}
-          {runs.data && <RunsTable runs={runs.data} onSelect={open}/>}
-        </Panel>
-      </div>
+      <Panel title="Recent runs" padded={false}
+             actions={runs.isFetching && !runs.isLoading
+               ? <Loader size="sm" block={false}/>
+               : undefined}>
+        {runs.isLoading && <Loader/>}
+        {runs.isError && (
+          <div className="p-4">
+            <ErrorBanner message="Could not load runs" detail={String((runs.error as Error).message)}/>
+          </div>
+        )}
+        {runs.data && <RunsTable runs={runs.data} onSelect={open}/>}
+      </Panel>
     </div>
   )
 }

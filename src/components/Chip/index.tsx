@@ -27,6 +27,8 @@ interface ChipProps {
   selected?: boolean
   count?: number
   onClick?: () => void
+  // A control that cannot be used here; title should say why.
+  disabled?: boolean
   title?: string
   className?: string
   role?: string
@@ -44,6 +46,7 @@ export default function Chip({
   selected,
   count,
   onClick,
+  disabled,
   title,
   className = '',
   role,
@@ -72,7 +75,7 @@ export default function Chip({
 
   if (onClick) {
     return (
-      <button type="button" className={classes} style={style} title={title} onClick={onClick} role={role}
+      <button type="button" className={classes} style={style} title={title} onClick={onClick} role={role} disabled={disabled}
               aria-selected={ariaSelected} aria-pressed={ariaPressed}>
         {body}
       </button>
