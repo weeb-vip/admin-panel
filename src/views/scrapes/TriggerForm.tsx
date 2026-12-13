@@ -4,7 +4,8 @@ import Button, {ButtonColor} from '../../components/Button'
 import Panel from '../../components/Panel'
 import Chip from '../../components/Chip'
 import ErrorBanner from '../../components/ErrorBanner'
-import {DataType, ScrapeApiError, ScrapeKind, ScrapeRun, ScrapeScope, TriggerRequest, triggerScrape} from '../../services/api/scrapes'
+import {ScrapeApiError, ScrapeKind, ScrapeRun, ScrapeScope, triggerScrape} from '../../services/api/scrapes'
+import {buildTriggerRequest, extraCrawls} from './triggerRequest'
 
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'] as const
 const CRONJOBS = [
@@ -53,37 +54,12 @@ export default function TriggerForm({onStarted}: Props) {
   const [concurrency, setConcurrency] = useState<number>(1)
   const [busy, setBusy] = useState<string | null>(null)
 
-  const takesData = kind === 'seasonal' || kind === 'year' || kind === 'anime'
+  const extras = extraCrawls(kind)
   const scopes: ScrapeScope[] = kind === 'manga' ? ['all', 'titles'] : ['all', 'new', 'titles']
 
-  const buildRequest = (force: boolean): TriggerRequest => {
-    const req: TriggerRequest = {kind, force}
-    if (kind !== 'cronjob') {
-      req.concurrency = concurrency
-    }
-    if (takesData && !(characters && episodes)) {
-      // "main" is always scraped; this only limits the extra crawls.
-      req.data = ['main', ...(characters ? ['characters'] : []), ...(episodes ? ['episodes'] : [])] as DataType[]
-    }
-    switch (kind) {
-      case 'seasonal':
-        return {...req, season, year}
-      case 'year':
-        return {...req, year}
-      case 'anime':
-      case 'manga':
-        return {
-          ...req,
-          scope,
-          ...(scope === 'new' && days > 0 ? {days} : {}),
-          ...(scope === 'titles' ? {titles: titles.split(/[\s,]+/).filter(Boolean)} : {}),
-        }
-      case 'collect':
-        return {...req, target, ...(target === 'manga' && pages > 0 ? {pages} : {})}
-      case 'cronjob':
-        return {...req, cronJob}
-    }
-  }
+  const buildRequest = (force: boolean) => buildTriggerRequest({
+    kind, season, year, scope, days, titles, characters, episodes, target, pages, cronJob, concurrency,
+  }, force)
 
   const mutation = useMutation({
     mutationFn: (force: boolean) => triggerScrape(buildRequest(force)),
@@ -218,18 +194,20 @@ export default function TriggerForm({onStarted}: Props) {
           </div>
         )}
 
-        {takesData && (
+        {extras.length > 0 && (
           <div>
             <span className={labelClass}>Also scrape (metadata is always scraped)</span>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               <label className="check">
                 <input type="checkbox" checked={characters} onChange={(e) => setCharacters(e.target.checked)}/>
-                Characters &amp; staff
+                {kind === 'manga' ? 'Characters' : <>Characters &amp; staff</>}
               </label>
-              <label className="check">
-                <input type="checkbox" checked={episodes} onChange={(e) => setEpisodes(e.target.checked)}/>
-                Episodes
-              </label>
+              {extras.includes('episodes') && (
+                <label className="check">
+                  <input type="checkbox" checked={episodes} onChange={(e) => setEpisodes(e.target.checked)}/>
+                  Episodes
+                </label>
+              )}
             </div>
           </div>
         )}
