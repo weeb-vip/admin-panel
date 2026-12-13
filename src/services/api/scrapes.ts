@@ -71,7 +71,8 @@ export interface RunProgress {
 // ── Per-item progress (scraper-api folds the scraper's NATS events) ──────────
 
 export type ItemKind =
-  'season' | 'listing' | 'anime' | 'manga' | 'cast' | 'manga_cast' | 'episodes' | 'character' | 'person' | 'anilist' | 'page'
+  'season' | 'listing' | 'anime' | 'manga' | 'cast' | 'manga_cast' | 'episodes' | 'character' | 'person' | 'anilist'
+  | 'mangadex' | 'mangaupdates' | 'page'
 export type ItemState = 'queued' | 'running' | 'retrying' | 'ok' | 'partial' | 'failed'
 export type ErrorClass = 'timeout' | 'parse' | 'session' | 'database' | 'other'
 
