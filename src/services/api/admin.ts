@@ -10,8 +10,18 @@ import {ClientError, gql, GraphQLClient} from 'graphql-request'
 // The only role the auth service knows today.
 export const ADMIN_ROLE = 'admin'
 
+// The user's profile from user-service, which owns the handle a user picks.
+// The router joins it onto the auth account by id.
+export interface AdminProfile {
+  id: string
+  // Empty until the user picks one.
+  username: string
+}
+
 export interface AdminAccount {
   id: string
+  // The auth login name, which is the email address. Not the user's handle:
+  // that is profile.username. Use displayUsername / accountLabel to show one.
   username: string
   email: string | null
   emailVerified: boolean
@@ -19,7 +29,20 @@ export interface AdminAccount {
   disabled: boolean
   // RFC3339; null for accounts created before the column existed.
   createdAt: string | null
+  // Null when user-service has no profile for the account (it creates one
+  // after email verification) or could not be reached.
+  profile: AdminProfile | null
 }
+
+// The handle the user picked, or null when they have none yet. Never the
+// email: auth's username is the login name, not this.
+export const displayUsername = (account: AdminAccount): string | null =>
+  account.profile?.username?.trim() || null
+
+// Something to call the account by in headings and messages: the handle,
+// else the email, else the id.
+export const accountLabel = (account: AdminAccount): string =>
+  displayUsername(account) ?? account.email ?? account.id
 
 export interface AdminAccountPage {
   items: AdminAccount[]
@@ -36,6 +59,7 @@ const ACCOUNT_FIELDS = `
   roles
   disabled
   createdAt
+  profile { id username }
 `
 
 const queryAdminAccounts = gql`
@@ -114,16 +138,46 @@ function toAdminError(err: unknown): AdminApiError {
 export const errorCode = (err: unknown): string | null =>
   err instanceof AdminApiError ? err.code : null
 
+interface GraphQLErrorLike {
+  message: string
+  path?: ReadonlyArray<string | number>
+  extensions?: Record<string, unknown>
+}
+
+// Whether an error only concerns an account's profile. The profile comes from
+// another service (user-service, through the router), and an account without
+// one -- or a user-service hiccup -- leaves profile null with an error on its
+// path. That should cost the Username column, not the whole page.
+export const isProfileOnlyError = (error: GraphQLErrorLike): boolean =>
+  (error.path ?? []).includes('profile')
+
+// The data of a response, unless it carries an error other than a
+// profile-only one, which is thrown as an AdminApiError.
+export function unwrapResponse<T>(response: { data?: T | null, errors?: GraphQLErrorLike[] }): T {
+  const fatal = (response.errors ?? []).filter((e) => !isProfileOnlyError(e))
+  if (fatal.length > 0 || response.data == null) {
+    const first = fatal[0] ?? response.errors?.[0]
+    throw new AdminApiError(
+      first?.message ?? 'Empty response',
+      (first?.extensions?.code as string | undefined) ?? null,
+    )
+  }
+  return response.data
+}
+
 async function call<T>(document: string, variables?: Record<string, unknown>): Promise<T> {
   const token = localStorage.getItem('authToken')
   // @ts-ignore global.config is set in bootstrap.tsx
   const client = new GraphQLClient(global.config.graphql_host, {
     headers: token ? {Authorization: `Bearer ${token}`} : {},
+    // Partial data is allowed through so profile-only errors can be dropped
+    // below; any other error still fails the call.
+    errorPolicy: 'all',
   })
   try {
-    return await client.request<T>(document, variables)
+    return unwrapResponse(await client.rawRequest<T>(document, variables))
   } catch (err) {
-    throw toAdminError(err)
+    throw err instanceof AdminApiError ? err : toAdminError(err)
   }
 }
 

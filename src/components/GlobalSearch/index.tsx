@@ -5,7 +5,7 @@ import {FontAwesomeIcon} from '@fortawesome/react-fontawesome'
 import {faSearch, faUser} from '@fortawesome/free-solid-svg-icons'
 import {format, isValid} from 'date-fns'
 import {AnimeHit, searchAnime} from '../../services/algolia'
-import {AdminAccount, listAccounts, retryUnlessDenied} from '../../services/api/admin'
+import {accountLabel, AdminAccount, displayUsername, listAccounts, retryUnlessDenied} from '../../services/api/admin'
 
 interface Option {
   key: string
@@ -41,8 +41,8 @@ const userOption = (acc: AdminAccount): Option => ({
   key: `user-${acc.id}`,
   group: 'users',
   to: `/users/${encodeURIComponent(acc.id)}`,
-  title: acc.username,
-  sub: [acc.roles.includes('admin') ? 'admin' : null, acc.disabled ? 'disabled' : null, acc.email && acc.email !== acc.username ? acc.email : null]
+  title: accountLabel(acc),
+  sub: [acc.roles.includes('admin') ? 'admin' : null, acc.disabled ? 'disabled' : null, displayUsername(acc) ? acc.email : null]
     .filter(Boolean).join(' · '),
 })
 
