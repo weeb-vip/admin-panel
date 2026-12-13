@@ -4,6 +4,7 @@ import Button, {ButtonColor} from '../../components/Button'
 import {useSession} from '../../components/AdminGuard'
 import {useLoginModalStore} from '../../services/globalstore'
 import {
+  accountLabel,
   ADMIN_ROLE,
   AdminAccount,
   AdminAccountPage,
@@ -15,7 +16,7 @@ import {
   sendPasswordReset,
   setDisabled,
 } from '../../services/api/admin'
-import {formatCreated, RoleBadges, StatusBadge, VerifiedMark} from './UsersTable'
+import {formatCreated, RoleBadges, StatusBadge, UsernameText, VerifiedMark} from './UsersTable'
 import ErrorBanner from '../../components/ErrorBanner'
 import Loader from '../../components/Loader'
 import SectionHeader from '../../components/SectionHeader'
@@ -61,7 +62,7 @@ function errorFeedback(err: unknown): Feedback {
 }
 
 function successText(action: Action, account: AdminAccount | null): string {
-  const who = account?.username ?? 'The user'
+  const who = account ? accountLabel(account) : 'The user'
   switch (action) {
     case 'grant':
       return `${who} is now an admin. It applies when they next sign in or their session refreshes.`
@@ -211,11 +212,11 @@ export default function UserDetail({id, onClose}: Props) {
         <div className="sheet-head">
           <div className="flex items-center gap-3 min-w-0">
             <span className="adm-avatar" aria-hidden="true">
-              {a ? a.username.slice(0, 1).toUpperCase() : ''}
+              {a ? accountLabel(a).slice(0, 1).toUpperCase() : ''}
             </span>
             <div className="min-w-0">
               <h2 id="user-detail-title" className="text-[15px] font-semibold leading-snug truncate">
-                {a?.username ?? 'Account'}
+                {a ? accountLabel(a) : 'Account'}
                 {isSelf && <span className="ml-2 align-middle text-xs font-medium text-weeb-fg-muted">(you)</span>}
               </h2>
               {a && <div className="num !text-[11px] text-weeb-fg-muted truncate" title={a.id}>{a.id}</div>}
@@ -244,6 +245,8 @@ export default function UserDetail({id, onClose}: Props) {
           {a && (
             <>
               <dl className="dl">
+                <dt>Username</dt>
+                <dd className="break-all"><UsernameText account={a}/></dd>
                 <dt>Email</dt>
                 <dd className="break-all">{a.email ?? <span className="text-weeb-fg-muted">None</span>}</dd>
                 <dt>Email status</dt>

@@ -1,6 +1,6 @@
 import React from 'react'
 import {format} from 'date-fns'
-import {AdminAccount} from '../../services/api/admin'
+import {accountLabel, AdminAccount, displayUsername} from '../../services/api/admin'
 import Chip from '../../components/Chip'
 
 export function formatCreated(createdAt: string | null, long = false): string {
@@ -40,6 +40,13 @@ interface Props {
   onSelect: (id: string) => void
 }
 
+// The handle from user-service, or a dash: never the email, which has its own
+// column.
+export function UsernameText({account}: { account: AdminAccount }) {
+  const name = displayUsername(account)
+  return name ? <>{name}</> : <span className="text-weeb-fg-muted" title="No username set">—</span>
+}
+
 export default function UsersTable({accounts, selectedId, onSelect}: Props) {
   return (
     <table className="data-table">
@@ -65,8 +72,8 @@ export default function UsersTable({accounts, selectedId, onSelect}: Props) {
                       e.stopPropagation()
                       onSelect(a.id)
                     }}
-                    aria-label={`Open ${a.username}`}>
-              {a.username}
+                    aria-label={`Open ${accountLabel(a)}`}>
+              <UsernameText account={a}/>
             </button>
             {/* On narrow screens the other columns fold in under the name. */}
             <div className="sm:hidden space-y-1 mt-0.5">

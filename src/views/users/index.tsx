@@ -79,12 +79,12 @@ function UsersPage() {
         actions={
           <div className="w-full sm:w-80">
             <label htmlFor="user-search" className="field-label">
-              Search by username or email
+              Search by email
             </label>
             <div className="field-wrap">
               <FontAwesomeIcon icon={faMagnifyingGlass} className="field-icon" aria-hidden="true"/>
               <input id="user-search" type="search" value={input} onChange={(e) => setInput(e.target.value)}
-                     placeholder="e.g. alice or alice@example.com" autoComplete="off"
+                     placeholder="e.g. alice@example.com" autoComplete="off"
                      className="field has-icon"/>
             </div>
           </div>
