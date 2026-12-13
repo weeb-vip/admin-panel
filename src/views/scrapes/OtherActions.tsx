@@ -10,9 +10,9 @@ import {ScrapeApiError, ScrapeRun, triggerScrape, TriggerRequest} from '../../se
 // scrape later and scrapes none of them).
 
 const CRONJOBS = [
-  {name: 'anime-scraper', label: 'Weekly new-anime scrape (anime-scraper)'},
-  {name: 'anime-scraper-yearly', label: 'Yearly re-scrape of this year (anime-scraper-yearly)'},
-  {name: 'tvdb-sync', label: 'TheTVDB sync (tvdb-sync)'},
+  {name: 'anime-scraper', label: 'Weekly new-anime scrape'},
+  {name: 'anime-scraper-yearly', label: 'Yearly re-scrape of this year'},
+  {name: 'tvdb-sync', label: 'TheTVDB sync'},
 ]
 
 type Action = 'cronjob' | 'collect'
@@ -54,10 +54,12 @@ export default function OtherActions({onStarted}: { onStarted: (run: ScrapeRun) 
       <div className="space-y-5">
         <div>
           <label className="field-label" htmlFor="other-cronjob">Scheduled job — run now, exactly as scheduled</label>
-          <div className="flex flex-wrap gap-2">
-            <select id="other-cronjob" className="field flex-1 min-w-0 basis-56" value={cronJob} onChange={(e) => setCronJob(e.target.value)}>
-              {CRONJOBS.map((c) => <option key={c.name} value={c.name}>{c.label}</option>)}
-            </select>
+          <select id="other-cronjob" className="field w-full" value={cronJob} title={cronJob}
+                  onChange={(e) => setCronJob(e.target.value)}>
+            {CRONJOBS.map((c) => <option key={c.name} value={c.name} title={c.name}>{c.label}</option>)}
+          </select>
+          <p className="field-hint">CronJob <span className="num">{cronJob}</span></p>
+          <div className="mt-3">
             <Button color={ButtonColor.transparent} showLabel label="Run" disabled={mutation.isLoading} onClick={() => run('cronjob')}/>
           </div>
         </div>

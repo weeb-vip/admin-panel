@@ -131,7 +131,8 @@ function Form({catalog, onStarted, otherActions}: {
             <PlanList runs={n === 0 ? [] : plan.data} error={planError} loading={plan.isLoading}/>
             <p className="m-0 text-[13px] text-weeb-fg-muted leading-relaxed">
               One run per source, grouped as one request in Recent runs.
-              {exclusive.length > 0 && ` ${exclusive.join(' and ')} still ${exclusive.length === 1 ? 'runs' : 'run'} one scrape at a time; the others don't wait for it.`}
+              {exclusive.length > 0 && ` ${exclusive.join(' and ')} still ${exclusive.length === 1 ? 'runs' : 'run'} one scrape at a time.`}
+              {' '}Every other source runs one at a time per source{exclusive.length > 0 ? ` and doesn't wait for ${exclusive.join(' or ')}` : ''}.
             </p>
           </div>
         </Panel>
