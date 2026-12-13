@@ -165,7 +165,8 @@ export function unwrapResponse<T>(response: { data?: T | null, errors?: GraphQLE
   return response.data
 }
 
-async function call<T>(document: string, variables?: Record<string, unknown>): Promise<T> {
+// One admin GraphQL request through the gateway, with the stored token.
+export async function call<T>(document: string, variables?: Record<string, unknown>): Promise<T> {
   const token = localStorage.getItem('authToken')
   // @ts-ignore global.config is set in bootstrap.tsx
   const client = new GraphQLClient(global.config.graphql_host, {

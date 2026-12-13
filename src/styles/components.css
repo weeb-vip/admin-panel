@@ -1143,6 +1143,9 @@ select.field--sm {
   color: var(--weeb-fg-muted);
   margin-top: 6px;
 }
+.field[aria-invalid="true"] {
+  border-color: var(--weeb-red);
+}
 .check {
   display: inline-flex;
   align-items: center;
@@ -1164,6 +1167,10 @@ select.field--sm {
   padding: 6px;
   width: var(--input-width);
   min-width: 18rem;
+}
+/* Inside a modal or a sheet, which sit on the modal layer. */
+.combo-options--over-modal {
+  z-index: calc(var(--weeb-z-modal) + 1);
 }
 .combo-options:empty {
   visibility: hidden;

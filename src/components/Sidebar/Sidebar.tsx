@@ -8,6 +8,7 @@ import {
   faGaugeHigh,
   faLink,
   faMagnifyingGlass,
+  faTags,
   faUsers,
   faXmark,
   IconDefinition,
@@ -39,6 +40,7 @@ const GROUPS: { label: string | null, items: NavItem[] }[] = [
       {to: '/search', label: 'Anime search', icon: faMagnifyingGlass},
       {to: '/link', label: 'Link to TheTVDB', icon: faLink},
       {to: '/seasonal', label: 'Seasonal linking', icon: faCalendarDays, badge: 'seasonal'},
+      {to: '/tags', label: 'Tags', icon: faTags},
     ],
   },
   {
