@@ -3,7 +3,9 @@
 
 const BASE = '/api/scrapes'
 
-export type ScrapeKind = 'seasonal' | 'year' | 'anime' | 'manga' | 'collect' | 'cronjob'
+export type ScrapeKind = 'seasonal' | 'year' | 'anime' | 'manga' | 'collect' | 'anilist' | 'cronjob'
+// Which titles an AniList sync fetches.
+export type AniListMode = 'season' | 'ids' | 'updated'
 export type ScrapeScope = 'all' | 'new' | 'titles'
 export type DataType = 'main' | 'characters' | 'episodes'
 export type RunStatus = 'pending' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'unknown'
@@ -19,6 +21,14 @@ export interface TriggerRequest {
   target?: 'anime' | 'manga'
   pages?: number
   cronJob?: string
+  // anilist: which titles; titles holds AniList ids or URLs for mode ids.
+  mode?: AniListMode
+  // anilist updated: a window back from now, e.g. "7d".
+  updatedSince?: string
+  // anilist: fetch and compare, write nothing.
+  dryRun?: boolean
+  // anilist: sync at most this many titles.
+  limit?: number
   concurrency?: number
   force?: boolean
 }
@@ -61,7 +71,7 @@ export interface RunProgress {
 // ── Per-item progress (scraper-api folds the scraper's NATS events) ──────────
 
 export type ItemKind =
-  'season' | 'listing' | 'anime' | 'manga' | 'cast' | 'manga_cast' | 'episodes' | 'character' | 'person' | 'page'
+  'season' | 'listing' | 'anime' | 'manga' | 'cast' | 'manga_cast' | 'episodes' | 'character' | 'person' | 'anilist' | 'page'
 export type ItemState = 'queued' | 'running' | 'retrying' | 'ok' | 'partial' | 'failed'
 export type ErrorClass = 'timeout' | 'parse' | 'session' | 'database' | 'other'
 

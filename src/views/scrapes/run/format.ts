@@ -11,6 +11,7 @@ export const KIND_LABEL: Record<ItemKind, { one: string, many: string }> = {
   episodes: {one: 'Episode list', many: 'Episode lists'},
   character: {one: 'Character', many: 'Characters'},
   person: {one: 'Voice actor', many: 'Voice actors'},
+  anilist: {one: 'AniList title', many: 'AniList titles'},
   page: {one: 'Page', many: 'Pages'},
 }
 

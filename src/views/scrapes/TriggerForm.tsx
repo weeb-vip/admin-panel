@@ -4,8 +4,8 @@ import Button, {ButtonColor} from '../../components/Button'
 import Panel from '../../components/Panel'
 import Chip from '../../components/Chip'
 import ErrorBanner from '../../components/ErrorBanner'
-import {ScrapeApiError, ScrapeKind, ScrapeRun, ScrapeScope, triggerScrape} from '../../services/api/scrapes'
-import {buildTriggerRequest, extraCrawls} from './triggerRequest'
+import {AniListMode, ScrapeApiError, ScrapeKind, ScrapeRun, ScrapeScope, triggerScrape} from '../../services/api/scrapes'
+import {buildTriggerRequest, extraCrawls, usesConcurrency} from './triggerRequest'
 
 const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'] as const
 const CRONJOBS = [
@@ -20,6 +20,7 @@ const KINDS: { kind: ScrapeKind, label: string }[] = [
   {kind: 'anime', label: 'Anime'},
   {kind: 'manga', label: 'Manga'},
   {kind: 'collect', label: 'Collect links'},
+  {kind: 'anilist', label: 'AniList'},
   {kind: 'cronjob', label: 'Scheduled job'},
 ]
 
@@ -33,6 +34,37 @@ function upcomingSeason(now = new Date()): { season: string, year: number } {
 
 const inputClass = 'field'
 const labelClass = 'field-label'
+
+const ANILIST_MODES: { mode: AniListMode, label: string }[] = [
+  {mode: 'season', label: 'A season'},
+  {mode: 'ids', label: 'Specific titles'},
+  {mode: 'updated', label: 'Recently updated'},
+]
+
+// The season and year pickers, shared by the Season and AniList tabs.
+function SeasonPicker({idPrefix, season, year, onSeason, onYear}: {
+  idPrefix: string
+  season: string
+  year: number
+  onSeason: (season: string) => void
+  onYear: (year: number) => void
+}) {
+  return (
+    <div className="flex gap-3">
+      <div>
+        <label className={labelClass} htmlFor={`${idPrefix}season`}>Season</label>
+        <select id={`${idPrefix}season`} className={inputClass} value={season} onChange={(e) => onSeason(e.target.value)}>
+          {SEASONS.map((s) => <option key={s} value={s}>{s[0] + s.slice(1).toLowerCase()}</option>)}
+        </select>
+      </div>
+      <div>
+        <label className={labelClass} htmlFor={`${idPrefix}season-year`}>Year</label>
+        <input id={`${idPrefix}season-year`} type="number" className={`${inputClass} w-24`} value={year}
+               onChange={(e) => onYear(parseInt(e.target.value, 10) || 0)}/>
+      </div>
+    </div>
+  )
+}
 
 interface Props {
   onStarted: (run: ScrapeRun) => void
@@ -52,6 +84,11 @@ export default function TriggerForm({onStarted}: Props) {
   const [pages, setPages] = useState<number>(0)
   const [cronJob, setCronJob] = useState<string>(CRONJOBS[0].name)
   const [concurrency, setConcurrency] = useState<number>(1)
+  const [aniMode, setAniMode] = useState<AniListMode>('season')
+  const [aniIds, setAniIds] = useState<string>('')
+  const [aniDays, setAniDays] = useState<number>(7)
+  const [aniLimit, setAniLimit] = useState<number>(0)
+  const [dryRun, setDryRun] = useState<boolean>(false)
   const [busy, setBusy] = useState<string | null>(null)
 
   const extras = extraCrawls(kind)
@@ -59,7 +96,14 @@ export default function TriggerForm({onStarted}: Props) {
 
   const buildRequest = (force: boolean) => buildTriggerRequest({
     kind, season, year, scope, days, titles, characters, episodes, target, pages, cronJob, concurrency,
+    aniMode, aniIds, aniDays, aniLimit, dryRun,
   }, force)
+
+  // A season sync is anime only, so manga moves to recently updated.
+  const setAniTarget = (t: 'anime' | 'manga') => {
+    setTarget(t)
+    if (t === 'manga' && aniMode === 'season') setAniMode('updated')
+  }
 
   const mutation = useMutation({
     mutationFn: (force: boolean) => triggerScrape(buildRequest(force)),
@@ -107,19 +151,7 @@ export default function TriggerForm({onStarted}: Props) {
 
       <div className="space-y-4">
         {kind === 'seasonal' && (
-          <div className="flex gap-3">
-            <div>
-              <label className={labelClass} htmlFor="season">Season</label>
-              <select id="season" className={inputClass} value={season} onChange={(e) => setSeason(e.target.value)}>
-                {SEASONS.map((s) => <option key={s} value={s}>{s[0] + s.slice(1).toLowerCase()}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="season-year">Year</label>
-              <input id="season-year" type="number" className={`${inputClass} w-24`} value={year}
-                     onChange={(e) => setYear(parseInt(e.target.value, 10) || 0)}/>
-            </div>
-          </div>
+          <SeasonPicker idPrefix="" season={season} year={year} onSeason={setSeason} onYear={setYear}/>
         )}
 
         {kind === 'year' && (
@@ -185,6 +217,70 @@ export default function TriggerForm({onStarted}: Props) {
           </div>
         )}
 
+        {kind === 'anilist' && (
+          <>
+            <div>
+              <span className={labelClass}>Sync</span>
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                {(['anime', 'manga'] as const).map((t) => (
+                  <label key={t} className="check">
+                    <input type="radio" name="anilist-target" checked={target === t} onChange={() => setAniTarget(t)}/>
+                    {t === 'anime' ? 'Anime' : 'Manga'}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <span className={labelClass}>Which titles</span>
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                {ANILIST_MODES.map((m) => {
+                  const off = m.mode === 'season' && target === 'manga'
+                  return (
+                    <label key={m.mode} className={`check${off ? ' opacity-50 cursor-not-allowed' : ''}`}
+                           title={off ? 'Seasons are for anime only' : undefined}>
+                      <input type="radio" name="anilist-mode" checked={aniMode === m.mode} disabled={off}
+                             onChange={() => setAniMode(m.mode)}/>
+                      {m.label}
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
+            {aniMode === 'season' && (
+              <SeasonPicker idPrefix="anilist-" season={season} year={year} onSeason={setSeason} onYear={setYear}/>
+            )}
+            {aniMode === 'ids' && (
+              <div>
+                <label className={labelClass} htmlFor="anilist-ids">AniList URLs or IDs, one per line</label>
+                <textarea id="anilist-ids" rows={4} className={`${inputClass} w-full num`} value={aniIds}
+                          placeholder={`https://anilist.co/${target}/${target === 'anime' ? '5114' : '30002'}\n${target === 'anime' ? '21' : '30013'}`}
+                          onChange={(e) => setAniIds(e.target.value)}/>
+              </div>
+            )}
+            {aniMode === 'updated' && (
+              <div>
+                <label className={labelClass} htmlFor="anilist-days">Updated on AniList in the last … days</label>
+                <input id="anilist-days" type="number" min={1} max={365} className={`${inputClass} w-24`} value={aniDays}
+                       onChange={(e) => setAniDays(parseInt(e.target.value, 10) || 0)}/>
+              </div>
+            )}
+            <div>
+              <label className={labelClass} htmlFor="anilist-limit">At most … titles (0 = no cap)</label>
+              <input id="anilist-limit" type="number" min={0} className={`${inputClass} w-24`} value={aniLimit}
+                     onChange={(e) => setAniLimit(parseInt(e.target.value, 10) || 0)}/>
+            </div>
+            <div>
+              <label className="check">
+                <input type="checkbox" checked={dryRun} onChange={(e) => setDryRun(e.target.checked)}/>
+                Dry run (show changes, write nothing)
+              </label>
+              <p className="field-hint">
+                AniList allows about 25 requests a minute, so large syncs take a while.
+              </p>
+            </div>
+          </>
+        )}
+
         {kind === 'cronjob' && (
           <div>
             <label className={labelClass} htmlFor="cronjob">Run now, exactly as scheduled</label>
@@ -212,7 +308,7 @@ export default function TriggerForm({onStarted}: Props) {
           </div>
         )}
 
-        {kind !== 'cronjob' && (
+        {usesConcurrency(kind) && (
           <div>
             <label className={labelClass} htmlFor="concurrency">Concurrent pages</label>
             <select id="concurrency" className={inputClass} value={concurrency}
@@ -226,7 +322,9 @@ export default function TriggerForm({onStarted}: Props) {
       {busy && (
         <ErrorBanner className="mt-5" severity="warning"
                      message={busy.replace(/^a scrape is already running: /, 'Already running: ')}
-                     detail="Two scrapes at once hit MAL's rate limit sooner.">
+                     detail={kind === 'anilist'
+                       ? 'Two AniList syncs at once share its request budget, so each runs at half the speed.'
+                       : 'Two scrapes at once hit MAL\'s rate limit sooner.'}>
           <div className="flex flex-wrap gap-2">
             <Button color={ButtonColor.red} label="Start anyway" showLabel size="xs" onClick={() => start(true)}/>
             <Button color={ButtonColor.transparent} label="Never mind" showLabel size="xs" onClick={() => setBusy(null)}/>
