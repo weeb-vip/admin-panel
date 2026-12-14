@@ -12,6 +12,7 @@ import ProgressChart from './ProgressChart'
 import WorkTree from './WorkTree'
 import ItemDetail from './ItemDetail'
 import RunLog from './RunLog'
+import NoItemsNote from './NoItemsNote'
 import RetryDialog from './RetryDialog'
 import {useRunStream} from './useRunStream'
 import {clock, duration, itemTitle, n, runStatusText} from './format'
@@ -125,10 +126,7 @@ export default function RunPage() {
       {summary.isError && !progressOff && (
         <ErrorBanner message="Could not load progress" detail={String((summary.error as Error).message)}/>
       )}
-      {s && !s.hasEvents && (
-        <ErrorBanner severity="info" message={active ? 'Waiting for the scraper to report' : 'This run reported no items'}
-                     detail={active ? 'Items appear once the scraper starts its first page.' : 'It ran before progress reporting, or without NATS.'}/>
-      )}
+      {s && !s.hasEvents && <NoItemsNote run={r} active={active}/>}
 
       {s && s.hasEvents && (
         <>
