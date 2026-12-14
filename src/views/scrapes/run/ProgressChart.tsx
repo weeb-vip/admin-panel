@@ -28,7 +28,9 @@ function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
 // knows about and climbs in steps as pages queue more; the green area is what
 // finished, with the failed part of it in hatched red along the bottom. The run
 // is done when green meets the dashed line and that stops climbing.
-export default function ProgressChart({summary}: { summary: RunSummary }) {
+// caption is the run's source's line about what the known line counts (the
+// source registry's chartCaption); none for a source it does not know.
+export default function ProgressChart({summary, caption}: { summary: RunSummary, caption?: string }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
   const pts: SeriesPoint[] = summary.series
@@ -71,7 +73,7 @@ export default function ProgressChart({summary}: { summary: RunSummary }) {
     <section className="panel" aria-labelledby="chart-title">
       <div className="panel-head flex-wrap">
         <h2 id="chart-title" className="panel-title">Known work against finished work</h2>
-        <span className="text-xs text-weeb-fg-muted">The dashed line climbs as pages queue more pages; the run is done when green meets it and it stops climbing.</span>
+        {caption && <span className="text-xs text-weeb-fg-muted">{caption}</span>}
       </div>
       <div className="panel-body">
         <div ref={ref} className="relative select-none" style={{height: H + 20}}

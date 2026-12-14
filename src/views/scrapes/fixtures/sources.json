@@ -218,7 +218,9 @@
         "character",
         "person",
         "page"
-      ]
+      ],
+      "chartCaption": "The dashed line climbs as pages queue more pages; the run is done when green meets it and it stops climbing.",
+      "workListCaption": "Each row is one page the scraper loads, under the page that queued it. The bar is everything queued below it, so it grows as the run finds more."
     },
     {
       "id": "anilist",
@@ -334,7 +336,9 @@
       ],
       "itemKinds": [
         "anilist"
-      ]
+      ],
+      "chartCaption": "The dashed line is the titles the walk has reached; it climbs as AniList's pages are read. The run is done when green meets it and it stops climbing.",
+      "workListCaption": "Each row is one AniList title, in the order the walk reached it. Nothing is queued below a title."
     },
     {
       "id": "tvdb",
@@ -481,7 +485,9 @@
       ],
       "itemKinds": [
         "mangadex"
-      ]
+      ],
+      "chartCaption": "The dashed line is our works found so far among the manga MangaDex changed; it climbs as its pages are read. The run is done when green meets it and it stops climbing.",
+      "workListCaption": "Each row is one MangaDex manga matched to one of our works. Nothing is queued below it."
     },
     {
       "id": "mangaupdates",
@@ -571,7 +577,9 @@
       ],
       "itemKinds": [
         "mangaupdates"
-      ]
+      ],
+      "chartCaption": "The dashed line is the series reached so far; the run is done when green meets it and it stops climbing.",
+      "workListCaption": "Each row is one MangaUpdates series tied to one of our works. Nothing is queued below it."
     }
   ]
 }

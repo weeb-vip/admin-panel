@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {KindCounts, RunSummary, ScrapeSource} from '../../../services/api/scrapes'
 import {expectedEta, expectedTotal, sourceOfRun} from './runSource'
+import registry from '../fixtures/sources.json'
 
 const src = (id: string, runKinds: string[], itemKinds: string[], runCaption?: string) =>
   ({id, label: id, description: '', exclusive: false, media: [], options: [], runKinds, itemKinds, runCaption}) as ScrapeSource
@@ -65,5 +66,28 @@ describe('expectedEta', () => {
     expect(expectedEta(summary({}))).toBeUndefined()
     expect(expectedEta(summary({expected: 4800, throughputPerMin: 0}))).toBeUndefined()
     expect(expectedEta(summary({expected: 4800, live: false, eta: {state: 'finished', growing: false, note: 'took 2h'}}))).toBeUndefined()
+  })
+})
+
+describe('captions from the registry', () => {
+  const all = (registry as unknown as { sources: ScrapeSource[] }).sources
+
+  it('gives a MAL run today\'s chart and work list lines', () => {
+    const mal = sourceOfRun('seasonal', kinds(['anime', 3], ['cast', 3]), all)
+    expect(mal?.chartCaption).toBe('The dashed line climbs as pages queue more pages; the run is done when green meets it and it stops climbing.')
+    expect(mal?.workListCaption).toContain('under the page that queued it')
+  })
+
+  it('gives an AniList run its own lines', () => {
+    const al = sourceOfRun('cronjob', kinds(['anilist', 40]), all)
+    expect(al?.runCaption).toContain('AniList title')
+    expect(al?.chartCaption).not.toContain('queue more pages')
+    expect(al?.workListCaption).toContain('AniList title')
+  })
+
+  it('has none for a source that reports no items', () => {
+    const tvdb = sourceOfRun('tvdb', [], all)
+    expect(tvdb?.id).toBe('tvdb')
+    expect(tvdb?.chartCaption).toBeUndefined()
   })
 })

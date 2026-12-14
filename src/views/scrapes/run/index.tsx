@@ -88,11 +88,12 @@ export default function RunPage() {
   const took = duration(differenceInSeconds(end, new Date(r.createdAt)) * 1000)
   const failed = s?.counts.failed ?? r.progress?.failed ?? 0
   const pick = (id: string | null, from: 'tree' | 'log' = 'tree') => setSelected(id ? {id, from} : null)
+  const source = s ? sourceOfRun(r.kind, s.byKind, sources.data?.sources) : undefined
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-start gap-4">
-        <div className="min-w-0 flex-1">
+      <header className="flex flex-wrap items-start gap-4 max-sm:flex-col max-sm:gap-3">
+        <div className="min-w-0 flex-1 max-sm:w-full">
           <nav className="text-sm mb-1" aria-label="Breadcrumb">
             <Link to="/scrapes" className="link">Scrapes</Link>
             <span className="text-weeb-fg-muted"> / </span>
@@ -133,11 +134,11 @@ export default function RunPage() {
 
       {s && s.hasEvents && (
         <>
-          <StatStrip summary={s} caption={sourceOfRun(r.kind, s.byKind, sources.data?.sources)?.runCaption}/>
-          <ProgressChart summary={s}/>
+          <StatStrip summary={s} caption={source?.runCaption}/>
+          <ProgressChart summary={s} caption={source?.chartCaption}/>
           <WorkTree name={r.name} counts={s.counts} active={active} live={stream.live} lines={stream.lines}
                     selected={selected?.from === 'tree' ? selected.id : null}
-                    onSelect={(id) => pick(id)}/>
+                    onSelect={(id) => pick(id)} caption={source?.workListCaption}/>
         </>
       )}
 

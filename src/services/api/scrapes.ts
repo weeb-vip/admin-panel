@@ -327,6 +327,9 @@ export interface ScrapeSource {
   options: SourceOption[]
   // The run page's line under its progress bar; absent: no caption.
   runCaption?: string
+  // The lines beside the run page's chart and work list; absent: none.
+  chartCaption?: string
+  workListCaption?: string
   // The run kinds and item kinds this source's runs carry (absent from
   // older APIs).
   runKinds?: string[]
