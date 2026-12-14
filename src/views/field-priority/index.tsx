@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react'
+import React, {useCallback, useEffect, useMemo, useState} from 'react'
 import {Link} from 'react-router-dom'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome'
@@ -44,6 +44,7 @@ import {
   removeSource,
   saveBody,
 } from './precedence'
+import useLeaveGuard from './useLeaveGuard'
 
 const ordinal = (n: number) => ['1st', '2nd', '3rd'][n - 1] ?? `${n}th`
 
@@ -258,7 +259,7 @@ function TitleLookup() {
   )
 }
 
-function KindEditor({kind}: { kind: KindPrecedence }) {
+function KindEditor({kind, onUnsaved}: { kind: KindPrecedence, onUnsaved: (n: number) => void }) {
   const queryClient = useQueryClient()
   const [drafts, setDrafts] = useState<Drafts>(() => draftsFrom(kind))
   const [announce, setAnnounce] = useState('')
@@ -268,6 +269,7 @@ function KindEditor({kind}: { kind: KindPrecedence }) {
   useEffect(() => setDrafts(draftsFrom(kind)), [kind])
 
   const changes = useMemo(() => changedFields(kind, drafts), [kind, drafts])
+  useEffect(() => onUnsaved(changes.length), [changes.length, onUnsaved])
   const save = useMutation({
     mutationFn: () => savePrecedence(kind.kind, saveBody(changes)),
     onMutate: () => setFeedback(null),
@@ -330,6 +332,16 @@ function KindEditor({kind}: { kind: KindPrecedence }) {
 export default function FieldPriority() {
   const [kind, setKind] = useState<MediaKind>('anime')
   const view = useQuery({queryKey: ['field-precedence'], queryFn: getPrecedence})
+  const [unsaved, setUnsaved] = useState<Record<string, number>>({})
+  const onUnsaved = useCallback((k: MediaKind, n: number) =>
+    setUnsaved((u) => (u[k] === n ? u : {...u, [k]: n})), [])
+  const total = Object.values(unsaved).reduce((a, b) => a + b, 0)
+  useLeaveGuard(total > 0, `You have ${total} unsaved field priority ${total === 1 ? 'change' : 'changes'}. Leave without saving?`)
+  // Stable per kind, so KindEditor's effect does not run on every render.
+  const reporters = useMemo(() => ({
+    anime: (n: number) => onUnsaved('anime', n),
+    work: (n: number) => onUnsaved('work', n),
+  }), [onUnsaved])
 
   return (
     <div className="flex flex-col gap-6 w-full max-w-5xl pb-28">
@@ -350,13 +362,18 @@ export default function FieldPriority() {
                         className={`tab-underline ${kind === k.kind ? 'selected' : ''}`}
                         onClick={() => setKind(k.kind)}>
                   {k.label}
+                  {(unsaved[k.kind] ?? 0) > 0 && (
+                    <span className="prio-tab-count" title={`${unsaved[k.kind]} unsaved`}>
+                      {unsaved[k.kind]}<span className="sr-only"> unsaved</span>
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
             {/* Both stay mounted, so switching tabs keeps each kind's unsaved order. */}
             {view.data.kinds.map((k) => (
               <div key={k.kind} hidden={k.kind !== kind} role="tabpanel" aria-label={k.label}>
-                <KindEditor kind={k}/>
+                <KindEditor kind={k} onUnsaved={reporters[k.kind]}/>
               </div>
             ))}
           </div>
