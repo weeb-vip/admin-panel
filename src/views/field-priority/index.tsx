@@ -24,6 +24,7 @@ import {
   KindPrecedence,
   MediaKind,
   PrecedenceView,
+  resetPrecedence,
   savePrecedence,
   searchTitles,
   SourceDef,
@@ -42,9 +43,9 @@ import {
   moveSource,
   neverWins,
   removeSource,
-  saveBody,
+  runSave,
 } from './precedence'
-import useLeaveGuard from './useLeaveGuard'
+import {useLeaveGuard} from '../../components/UnsavedChanges'
 
 const ordinal = (n: number) => ['1st', '2nd', '3rd'][n - 1] ?? `${n}th`
 
@@ -73,10 +74,13 @@ interface SourceListProps {
   field: FieldPrecedence
   list: string[]
   sources: SourceDef[]
+  // disabled while a save is in flight: the buttons sit in a disabled
+  // fieldset, and dragging is off.
+  disabled: boolean
   onChange: (list: string[], announce: string) => void
 }
 
-function SourceList({field, list, sources, onChange}: SourceListProps) {
+function SourceList({field, list, sources, disabled, onChange}: SourceListProps) {
   const [dragging, setDragging] = useState<number | null>(null)
   const [over, setOver] = useState<number | null>(null)
   const label = (s: string) => labelOf(sources, s)
@@ -90,8 +94,9 @@ function SourceList({field, list, sources, onChange}: SourceListProps) {
         {list.map((s, i) => (
           <li key={s}
               className={`prio-item ${dragging === i ? 'is-dragging' : ''} ${over === i && dragging !== i ? 'is-over' : ''}`}
-              draggable
+              draggable={!disabled}
               onDragStart={(e) => {
+                if (disabled) return
                 setDragging(i)
                 e.dataTransfer.effectAllowed = 'move'
                 e.dataTransfer.setData('text/plain', s)
@@ -103,7 +108,7 @@ function SourceList({field, list, sources, onChange}: SourceListProps) {
               onDragLeave={() => setOver((o) => (o === i ? null : o))}
               onDrop={(e) => {
                 e.preventDefault()
-                if (dragging != null) move(dragging, i)
+                if (dragging != null && !disabled) move(dragging, i)
                 setDragging(null)
                 setOver(null)
               }}
@@ -154,10 +159,11 @@ interface FieldRowProps {
   field: FieldPrecedence
   draft: string[] | undefined
   sources: SourceDef[]
+  disabled: boolean
   onChange: (list: string[], announce: string) => void
 }
 
-function FieldRow({field, draft, sources, onChange}: FieldRowProps) {
+function FieldRow({field, draft, sources, disabled, onChange}: FieldRowProps) {
   if (field.resolution || !draft) {
     return (
       <li className="prio-row">
@@ -198,7 +204,7 @@ function FieldRow({field, draft, sources, onChange}: FieldRowProps) {
           )}
         </div>
       </div>
-      <SourceList field={field} list={draft} sources={sources} onChange={onChange}/>
+      <SourceList field={field} list={draft} sources={sources} disabled={disabled} onChange={onChange}/>
     </li>
   )
 }
@@ -271,30 +277,42 @@ function KindEditor({kind, onUnsaved}: { kind: KindPrecedence, onUnsaved: (n: nu
   const changes = useMemo(() => changedFields(kind, drafts), [kind, drafts])
   useEffect(() => onUnsaved(changes.length), [changes.length, onUnsaved])
   const save = useMutation({
-    mutationFn: () => savePrecedence(kind.kind, saveBody(changes)),
+    // Fields edited back to their default are reset rather than saved as a
+    // copy of today's default list.
+    mutationFn: () => runSave(kind, changes, {put: savePrecedence, reset: resetPrecedence}),
     onMutate: () => setFeedback(null),
     onSuccess: (res) => {
-      queryClient.setQueryData<PrecedenceView>(['field-precedence'], res.precedence)
-      const n = res.changed.length
+      if (res.view) queryClient.setQueryData<PrecedenceView>(['field-precedence'], res.view)
+      else queryClient.invalidateQueries({queryKey: ['field-precedence']}) // saved; the read-back failed
+      const n = res.changed
       setFeedback({tone: 'success', text: `Saved ${n} ${n === 1 ? 'field' : 'fields'}. The next merge of each title uses the new order.`})
     },
-    onError: (err) => setFeedback({tone: 'error', text: (err as Error).message}),
+    // A reset after the PUT can fail with the PUT saved: read the lists again.
+    onError: (err) => {
+      setFeedback({tone: 'error', text: (err as Error).message})
+      queryClient.invalidateQueries({queryKey: ['field-precedence']})
+    },
   })
 
   return (
     <>
       <div className="sr-only" aria-live="polite">{announce}</div>
       <Panel padded={false}>
-        <ul className="prio-list">
-          {kind.fields.map((f) => (
-            <FieldRow key={f.field} field={f} draft={drafts[f.field]} sources={kind.sources}
-                      onChange={(list, text) => {
-                        setDrafts((d) => ({...d, [f.field]: list}))
-                        setAnnounce(text)
-                        setFeedback(null)
-                      }}/>
-          ))}
-        </ul>
+        {/* Nothing is edited while a save is in flight: the drafts it sends
+            are the ones on screen. */}
+        <fieldset disabled={save.isLoading} aria-busy={save.isLoading} className="prio-fieldset">
+          <ul className="prio-list">
+            {kind.fields.map((f) => (
+              <FieldRow key={f.field} field={f} draft={drafts[f.field]} sources={kind.sources} disabled={save.isLoading}
+                        onChange={(list, text) => {
+                          if (save.isLoading) return
+                          setDrafts((d) => ({...d, [f.field]: list}))
+                          setAnnounce(text)
+                          setFeedback(null)
+                        }}/>
+            ))}
+          </ul>
+        </fieldset>
       </Panel>
       {feedback && (
         <ErrorBanner severity={feedback.tone} message={feedback.text} className="mt-4"/>
@@ -337,11 +355,12 @@ export default function FieldPriority() {
     setUnsaved((u) => (u[k] === n ? u : {...u, [k]: n})), [])
   const total = Object.values(unsaved).reduce((a, b) => a + b, 0)
   useLeaveGuard(total > 0, `You have ${total} unsaved field priority ${total === 1 ? 'change' : 'changes'}. Leave without saving?`)
-  // Stable per kind, so KindEditor's effect does not run on every render.
-  const reporters = useMemo(() => ({
-    anime: (n: number) => onUnsaved('anime', n),
-    work: (n: number) => onUnsaved('work', n),
-  }), [onUnsaved])
+  // One per kind the server lists, stable while those kinds stay the same,
+  // so KindEditor's effect does not run on every render.
+  const kindKeys = (view.data?.kinds ?? []).map((k) => k.kind).join(',')
+  const reporters = useMemo(() => Object.fromEntries(
+    (kindKeys ? kindKeys.split(',') : []).map((k) => [k, (n: number) => onUnsaved(k as MediaKind, n)]),
+  ) as Record<string, (n: number) => void>, [kindKeys, onUnsaved])
 
   return (
     <div className="flex flex-col gap-6 w-full max-w-5xl pb-28">

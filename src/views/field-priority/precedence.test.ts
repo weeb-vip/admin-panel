@@ -1,8 +1,8 @@
 import {describe, expect, it} from 'vitest'
-import {KindPrecedence} from '../../services/api/catalog'
+import {KindPrecedence, MediaKind, PrecedenceView} from '../../services/api/catalog'
 import {
   addSource, canRemove, changedFields, describeList, draftsFrom, isDraftDefault, moveSource, neverWins, removeSource,
-  saveBody,
+  planSave, runSave, saveBody,
 } from './precedence'
 
 const sources = [
@@ -70,5 +70,49 @@ describe('changes', () => {
   it('knows a draft equal to the default', () => {
     expect(isDraftDefault(kind.fields[1], ['myanimelist', 'anilist'])).toBe(true)
     expect(isDraftDefault(kind.fields[1], ['anilist', 'myanimelist'])).toBe(false)
+  })
+})
+
+describe('saving', () => {
+  const view: PrecedenceView = {staleAfterDays: 90, kinds: [kind]}
+  // title_en saved as a custom order; episodes edited back to its default.
+  const saved: KindPrecedence = {...kind, fields: [
+    {...kind.fields[0], sources: ['kitsu', 'anilist'], isDefault: false},
+    {...kind.fields[1], sources: ['anilist', 'myanimelist'], isDefault: false},
+    kind.fields[2],
+  ]}
+  const changesFrom = (drafts: Record<string, string[]>) => changedFields(saved, {...draftsFrom(saved), ...drafts})
+
+  it('resets a field whose draft is its default instead of saving that list', () => {
+    const plan = planSave(saved, changesFrom({episodes: ['myanimelist', 'anilist'], title_en: ['anilist']}))
+    expect(plan.put).toEqual({title_en: ['anilist']})
+    expect(plan.resets).toEqual(['episodes'])
+    expect(planSave(saved, changesFrom({episodes: ['myanimelist', 'anilist']})).put).toBeNull()
+  })
+
+  it('PUTs the custom lists and resets the rest, ending on the last view', async () => {
+    const calls: string[] = []
+    const api = {
+      put: async (k: MediaKind, f: Record<string, string[]>) => {
+        calls.push(`put ${k} ${Object.keys(f)}`)
+        return {precedence: view, changed: Object.keys(f), saved: f}
+      },
+      reset: async (k: MediaKind, f: string) => {
+        calls.push(`reset ${k} ${f}`)
+        return view
+      },
+    }
+    const res = await runSave(saved, changesFrom({episodes: ['myanimelist', 'anilist'], title_en: ['anilist']}), api)
+    expect(calls).toEqual(['put anime title_en', 'reset anime episodes'])
+    expect(res).toEqual({view, changed: 2})
+  })
+
+  it('has no view when the server saved but could not read the lists back', async () => {
+    const api = {
+      put: async (_k: MediaKind, f: Record<string, string[]>) => ({precedence: null, changed: Object.keys(f), saved: f}),
+      reset: async () => view,
+    }
+    const res = await runSave(saved, changesFrom({title_en: ['anilist']}), api)
+    expect(res).toEqual({view: null, changed: 1})
   })
 })

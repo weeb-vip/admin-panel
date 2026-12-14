@@ -2,7 +2,7 @@
 // what saving it would change. Pure, so the rules are tested apart from the
 // page.
 
-import {FieldPrecedence, KindPrecedence, SourceDef} from '../../services/api/catalog'
+import {FieldPrecedence, KindPrecedence, MediaKind, PrecedenceView, SaveResult, SourceDef} from '../../services/api/catalog'
 
 // field -> its draft source order. The image has no entry.
 export type Drafts = Record<string, string[]>
@@ -76,3 +76,46 @@ export const describeList = (sources: SourceDef[], list: string[]): string =>
 
 export const isDraftDefault = (f: FieldPrecedence, draft: string[] | undefined): boolean =>
   sameList(draft, f.defaultSources)
+
+// A save: the fields set to a custom order (one PUT), and the fields edited
+// back to their default, which are reset instead (so the server stores
+// "the default", not a copy of today's default list).
+export interface SavePlan {
+  put: Record<string, string[]> | null
+  resets: string[]
+}
+
+export function planSave(kind: KindPrecedence, changes: FieldChange[]): SavePlan {
+  const put: Record<string, string[]> = {}
+  const resets: string[] = []
+  for (const c of changes) {
+    const f = kind.fields.find((x) => x.field === c.field)
+    if (f && isDraftDefault(f, c.after)) resets.push(c.field)
+    else put[c.field] = c.after
+  }
+  return {put: Object.keys(put).length > 0 ? put : null, resets}
+}
+
+export interface SaveApi {
+  put: (kind: MediaKind, fields: Record<string, string[]>) => Promise<SaveResult>
+  reset: (kind: MediaKind, field: string) => Promise<PrecedenceView>
+}
+
+// Runs a SavePlan: the PUT, then each reset. view is the last lists the
+// server sent back (null when it could not read them: refetch).
+export async function runSave(kind: KindPrecedence, changes: FieldChange[], api: SaveApi):
+  Promise<{ view: PrecedenceView | null, changed: number }> {
+  const plan = planSave(kind, changes)
+  let view: PrecedenceView | null = null
+  let changed = 0
+  if (plan.put) {
+    const res = await api.put(kind.kind, plan.put)
+    view = res.precedence
+    changed += res.changed.length
+  }
+  for (const field of plan.resets) {
+    view = await api.reset(kind.kind, field)
+    changed++
+  }
+  return {view, changed}
+}

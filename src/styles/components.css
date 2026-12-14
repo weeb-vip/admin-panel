@@ -2087,6 +2087,10 @@ a.ov-target:hover { background: var(--weeb-surface-hover); color: var(--weeb-acc
   .prio-rules { grid-template-columns: 1fr; }
 }
 .prio-list > li + li { border-top: 1px solid var(--weeb-border); }
+/* The editor while a save is in flight: a plain fieldset, dimmed. */
+.prio-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.prio-fieldset:disabled { opacity: .6; cursor: progress; }
+.prio-fieldset:disabled .prio-item { cursor: progress; }
 .prio-row {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);

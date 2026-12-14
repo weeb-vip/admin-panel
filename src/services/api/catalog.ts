@@ -132,10 +132,15 @@ const enc = encodeURIComponent
 
 export const getPrecedence = (): Promise<PrecedenceView> => call('/precedence')
 
-export const savePrecedence = (kind: MediaKind, fields: Record<string, string[]>): Promise<{
-  precedence: PrecedenceView
+// precedence is every list read back after the save; null when the save
+// committed but that read failed (refetch instead).
+export interface SaveResult {
+  precedence: PrecedenceView | null
   changed: string[]
-}> => call(`/precedence/${kind}`, {method: 'PUT', body: JSON.stringify({fields})})
+  saved: Record<string, string[]>
+}
+
+export const savePrecedence = (kind: MediaKind, fields: Record<string, string[]>): Promise<SaveResult> => call(`/precedence/${kind}`, {method: 'PUT', body: JSON.stringify({fields})})
 
 export const resetPrecedence = (kind: MediaKind, field: string): Promise<PrecedenceView> =>
   call(`/precedence/${kind}/${enc(field)}/reset`, {method: 'POST'})
