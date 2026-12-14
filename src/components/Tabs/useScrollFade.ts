@@ -28,3 +28,12 @@ export default function useScrollFade(ref: RefObject<HTMLElement>) {
     }
   }, [ref])
 }
+
+// The scrollLeft that brings a tab (start..end, in the row's content) into a
+// row clientWidth wide: unchanged when it is in view, else just far enough.
+// Only the row scrolls; the window never does.
+export function revealScrollLeft(scrollLeft: number, clientWidth: number, start: number, end: number): number {
+  if (start < scrollLeft || end - start > clientWidth) return start
+  if (end > scrollLeft + clientWidth) return end - clientWidth
+  return scrollLeft
+}
