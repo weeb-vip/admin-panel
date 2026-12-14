@@ -1463,6 +1463,16 @@ select.field--sm {
 .tabs-underline::-webkit-scrollbar {
   display: none;
 }
+/* Set by useScrollFade while the row has more to scroll that way. */
+.tabs-underline[data-fade='right'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+.tabs-underline[data-fade='left'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+}
+.tabs-underline[data-fade='both'] {
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
 .tab-underline {
   display: inline-flex;
   align-items: center;
@@ -2199,6 +2209,19 @@ a.ov-target:hover { background: var(--weeb-surface-hover); color: var(--weeb-acc
 .prio-diff li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 .prio-diff-before { color: var(--weeb-fg-muted); text-decoration: line-through; text-decoration-color: var(--weeb-fg-muted); }
 .prio-diff-after { color: var(--weeb-accent-text); font-weight: 600; }
+.prio-tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--weeb-radius-full);
+  background: var(--weeb-amber-tint);
+  color: var(--weeb-amber);
+  font-family: var(--weeb-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
 .prio-results { display: flex; flex-direction: column; }
 .prio-result {
   display: flex;
