@@ -2,6 +2,7 @@ import React from 'react'
 import {RunSummary} from '../../../services/api/scrapes'
 import SegBar from './SegBar'
 import {n} from './format'
+import {expectedEta, expectedTotal} from './runSource'
 
 function etaText(s: RunSummary): string {
   switch (s.eta.state) {
@@ -27,10 +28,15 @@ function Stat({value, label, tone, title}: { value: React.ReactNode, label: Reac
   )
 }
 
-export default function StatStrip({summary}: { summary: RunSummary }) {
+// caption is the run's source's line about what its items add (the source
+// registry's runCaption); none for a source the registry does not know.
+export default function StatStrip({summary, caption}: { summary: RunSummary, caption?: string }) {
   const c = summary.counts
   const grew = summary.window.queued
   const live = summary.live
+  const expected = expectedTotal(summary)
+  const eta = expectedEta(summary)
+  const barTotal = expected ? expected.n : c.known
   return (
     <section className="panel panel-body space-y-4" aria-label="Run progress">
       <div className="stat-strip">
@@ -42,16 +48,28 @@ export default function StatStrip({summary}: { summary: RunSummary }) {
         <Stat value={n(c.failed)} label="failed" tone={c.failed ? '!text-weeb-red' : ''}
               title="Failed every attempt; will not run again in this run"/>
         <div className="stat-divider max-sm:hidden" aria-hidden="true"/>
-        <Stat value={n(c.known)}
-              label={<>known so far{live && <> · <span className={grew ? 'text-weeb-amber' : ''}>+{n(grew)} in the last 2 min</span></>}</>}
-              title="Every page queued so far. Pages queue more pages, so this grows while the run works."/>
+        {expected ? (
+          <Stat value={<><span className="text-sm font-normal text-weeb-fg-secondary">{expected.atLeast ? 'at least' : 'about'}</span> {n(expected.n)}</>}
+                label={<>titles in all · {n(c.known)} known so far</>}
+                title={expected.atLeast
+                  ? 'The source\'s count for the parts of its catalogue reached so far; the rest are still to be discovered, so this can grow.'
+                  : 'The source\'s own count of the titles this run covers.'}/>
+        ) : (
+          <Stat value={n(c.known)}
+                label={<>known so far{live && <> · <span className={grew ? 'text-weeb-amber' : ''}>+{n(grew)} in the last 2 min</span></>}</>}
+                title="Every page queued so far. Pages queue more pages, so this grows while the run works."/>
+        )}
         <Stat value={`${Math.round(summary.throughputPerMin)}/min`} label="finishing, last 2 min"/>
-        <Stat value={etaText(summary)} label={summary.eta.note || 'time left'}/>
+        {eta
+          ? <Stat value={eta.text} label={eta.note} title="An estimate: what is left of the expected titles at the rate items finished over the last 2 minutes."/>
+          : <Stat value={etaText(summary)} label={summary.eta.note || 'time left'}/>}
       </div>
       <div className="space-y-2">
-        <SegBar total={c.known}
+        <SegBar total={barTotal}
                 seg={{ok: c.ok, partial: c.partial, failed: c.failed, running: c.running, retrying: c.retrying}}
-                label={`${n(c.finished)} of ${n(c.known)} known items finished, ${n(c.failed)} failed`}/>
+                label={expected
+                  ? `${n(c.finished)} of ${expected.atLeast ? 'at least' : 'about'} ${n(expected.n)} expected items finished, ${n(c.failed)} failed`
+                  : `${n(c.finished)} of ${n(c.known)} known items finished, ${n(c.failed)} failed`}/>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-weeb-fg-secondary">
           <span><span className="seg-key seg--ok"/>done</span>
           <span><span className="seg-key seg--partial"/>partial page</span>
@@ -60,7 +78,10 @@ export default function StatStrip({summary}: { summary: RunSummary }) {
           <span><span className="seg-key seg--retrying"/>retrying</span>
           <span><span className="seg-key seg-key--queued"/>up next</span>
           <span className="sm:ml-auto text-weeb-fg-muted">
-            Out of what is known now. Every anime adds a cast list and an episode list; every cast list adds characters and voice actors.
+            {expected
+              ? `Out of ${expected.atLeast ? 'at least' : 'about'} ${n(expected.n)} expected${expected.atLeast ? ', more to discover' : ''}.`
+              : 'Out of what is known now.'}
+            {caption && <> {caption}</>}
           </span>
         </div>
       </div>

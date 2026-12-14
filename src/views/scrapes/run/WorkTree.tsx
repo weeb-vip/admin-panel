@@ -231,9 +231,12 @@ interface Props {
   lines: LogLine[]
   selected: string | null
   onSelect: (id: string | null) => void
+  // What a row is, from the run's source (the registry's workListCaption);
+  // none for a source the registry does not know.
+  caption?: string
 }
 
-export default function WorkTree({name, counts, active, live, lines, selected, onSelect}: Props) {
+export default function WorkTree({name, counts, active, live, lines, selected, onSelect, caption}: Props) {
   const [state, setState] = useState<StateFilter>('all')
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
@@ -272,7 +275,7 @@ export default function WorkTree({name, counts, active, live, lines, selected, o
     <section className="panel" aria-labelledby="tree-title">
       <div className="panel-head flex-wrap !items-baseline">
         <h2 id="tree-title" className="panel-title">Work list</h2>
-        <span className="text-xs text-weeb-fg-muted">Each row is one page the scraper loads, under the page that queued it. The bar is everything queued below it, so it grows as the run finds more.</span>
+        {caption && <span className="text-xs text-weeb-fg-muted">{caption}</span>}
       </div>
       <div className="panel-body !pb-3 flex flex-wrap items-center gap-2">
         <NowScraping name={name} live={live} active={active} selected={selected}
