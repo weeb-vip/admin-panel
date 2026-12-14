@@ -2,7 +2,7 @@ import React, {useState} from 'react'
 import {Link, useParams} from 'react-router-dom'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {differenceInSeconds} from 'date-fns'
-import {cancelRun, getItem, getRun, getSummary, ScrapeApiError} from '../../../services/api/scrapes'
+import {cancelRun, getItem, getRun, getSources, getSummary, ScrapeApiError} from '../../../services/api/scrapes'
 import Button, {ButtonColor} from '../../../components/Button'
 import Chip from '../../../components/Chip'
 import ErrorBanner from '../../../components/ErrorBanner'
@@ -15,6 +15,7 @@ import RunLog from './RunLog'
 import NoItemsNote from './NoItemsNote'
 import RetryDialog from './RetryDialog'
 import {useRunStream} from './useRunStream'
+import {sourceOfRun} from './runSource'
 import {clock, duration, itemTitle, n, runStatusText} from './format'
 
 function CancelButton({name, size = 'sm'}: { name: string, size?: 'xs' | 'sm' }) {
@@ -60,6 +61,8 @@ export default function RunPage() {
     refetchInterval: active ? 10000 : false,
     retry: (count, err) => !(err instanceof ScrapeApiError && err.status === 404) && count < 2,
   })
+  // The source registry, for the caption that says what this run's items add.
+  const sources = useQuery({queryKey: ['scrape-sources'], queryFn: getSources, staleTime: 5 * 60_000})
   const selectedItem = useQuery({
     queryKey: ['scrape-run', name, 'item', selected?.id],
     queryFn: () => getItem(name, selected!.id),
@@ -130,7 +133,7 @@ export default function RunPage() {
 
       {s && s.hasEvents && (
         <>
-          <StatStrip summary={s}/>
+          <StatStrip summary={s} caption={sourceOfRun(r.kind, s.byKind, sources.data?.sources)?.runCaption}/>
           <ProgressChart summary={s}/>
           <WorkTree name={r.name} counts={s.counts} active={active} live={stream.live} lines={stream.lines}
                     selected={selected?.from === 'tree' ? selected.id : null}

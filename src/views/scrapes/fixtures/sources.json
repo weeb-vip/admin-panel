@@ -197,6 +197,27 @@
           "min": 1,
           "max": 5
         }
+      ],
+      "runCaption": "Every anime adds a cast list and an episode list, every manga a character list; every cast list adds characters and voice actors.",
+      "runKinds": [
+        "seasonal",
+        "year",
+        "anime",
+        "manga",
+        "collect",
+        "items"
+      ],
+      "itemKinds": [
+        "season",
+        "listing",
+        "anime",
+        "manga",
+        "cast",
+        "manga_cast",
+        "episodes",
+        "character",
+        "person",
+        "page"
       ]
     },
     {
@@ -306,6 +327,13 @@
           "type": "bool",
           "default": false
         }
+      ],
+      "runCaption": "One item per AniList title, synced as the walk reaches it; nothing queues more.",
+      "runKinds": [
+        "anilist"
+      ],
+      "itemKinds": [
+        "anilist"
       ]
     },
     {
@@ -365,7 +393,11 @@
           "type": "bool",
           "default": false
         }
-      ]
+      ],
+      "runKinds": [
+        "tvdb"
+      ],
+      "itemKinds": []
     },
     {
       "id": "mangadex",
@@ -442,6 +474,13 @@
           "type": "bool",
           "default": false
         }
+      ],
+      "runCaption": "One item per MangaDex manga that is one of our works; manga we don't have are read and skipped, not listed.",
+      "runKinds": [
+        "mangadex"
+      ],
+      "itemKinds": [
+        "mangadex"
       ]
     },
     {
@@ -525,6 +564,13 @@
           "source": "mangadex",
           "note": "Runs alongside MangaDex: ties MangaDex makes in this run are refreshed next time."
         }
+      ],
+      "runCaption": "One item per MangaUpdates series tied to one of our works, least recently refreshed first.",
+      "runKinds": [
+        "mangaupdates"
+      ],
+      "itemKinds": [
+        "mangaupdates"
       ]
     }
   ]

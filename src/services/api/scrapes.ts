@@ -132,6 +132,11 @@ export interface RunSummary {
   eta: Eta
   deduped: number
   lastSeq: number
+  // How many items the run expects in all, when its scraper could say (an
+  // AniList sync reads its queries' totals); absent otherwise. expectedMore:
+  // it can still grow, so it is a floor.
+  expected?: number
+  expectedMore?: boolean
 }
 
 export interface Below {
@@ -320,6 +325,12 @@ export interface ScrapeSource {
   titleFormats?: string
   media: MediaSupport[]
   options: SourceOption[]
+  // The run page's line under its progress bar; absent: no caption.
+  runCaption?: string
+  // The run kinds and item kinds this source's runs carry (absent from
+  // older APIs).
+  runKinds?: string[]
+  itemKinds?: string[]
 }
 
 export interface SourceCatalog {
