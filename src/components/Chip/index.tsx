@@ -27,11 +27,15 @@ interface ChipProps {
   selected?: boolean
   count?: number
   onClick?: () => void
+  // A control that cannot be used here; title should say why.
+  disabled?: boolean
   title?: string
   className?: string
   role?: string
   ariaSelected?: boolean
   ariaPressed?: boolean
+  // For role="radio": whether this one is picked.
+  ariaChecked?: boolean
 }
 
 export default function Chip({
@@ -44,11 +48,13 @@ export default function Chip({
   selected,
   count,
   onClick,
+  disabled,
   title,
   className = '',
   role,
   ariaSelected,
   ariaPressed,
+  ariaChecked,
 }: ChipProps) {
   const classes = [
     'chip',
@@ -72,8 +78,8 @@ export default function Chip({
 
   if (onClick) {
     return (
-      <button type="button" className={classes} style={style} title={title} onClick={onClick} role={role}
-              aria-selected={ariaSelected} aria-pressed={ariaPressed}>
+      <button type="button" className={classes} style={style} title={title} onClick={onClick} role={role} disabled={disabled}
+              aria-selected={ariaSelected} aria-pressed={ariaPressed} aria-checked={ariaChecked}>
         {body}
       </button>
     )

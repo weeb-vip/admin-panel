@@ -50,6 +50,8 @@ export interface ScrapeRun {
   progress?: RunProgress
   // The Job is gone (48h after it finished); this is what was recorded.
   archived?: boolean
+  // The scrape request that started this run with others.
+  request?: string
 }
 
 // What the run's items say about it -- e.g. a Job that "succeeded" with
@@ -260,6 +262,108 @@ export const listRuns = async (): Promise<ScrapeRun[]> =>
 
 export const triggerScrape = (req: TriggerRequest): Promise<ScrapeRun> =>
   call<ScrapeRun>('/', {method: 'POST', body: JSON.stringify(req)})
+
+// ── Scrape requests: one question for every source ──────────────────────────
+// The form is drawn from GET /sources (scraper-api's source registry) and
+// knows nothing about any one source.
+
+export type Media = 'anime' | 'manga'
+export type TitleScope = 'season' | 'year' | 'ids' | 'updated' | 'catalog' | 'all'
+export type ScopeField = 'season' | 'year' | 'titles' | 'since'
+
+export interface ScopeSupport {
+  scope: TitleScope
+  supported: boolean
+  reason?: string
+  note?: string
+  // Recently updated: the source also takes since "all" (every new title).
+  allNew?: boolean
+}
+
+export interface MediaSupport {
+  media: Media
+  supported: boolean
+  reason?: string
+  scopes?: ScopeSupport[]
+}
+
+export interface OptionChoice {
+  value: string
+  label: string
+  media?: Media[]
+  // Always in the list: shown ticked and locked.
+  required?: boolean
+}
+
+export interface SourceOption {
+  id: string
+  label: string
+  short?: string
+  help?: string
+  type: 'bool' | 'int' | 'choices'
+  default: boolean | number | string[]
+  min?: number
+  max?: number
+  choices?: OptionChoice[]
+  media?: Media[]
+  scopes?: TitleScope[]
+}
+
+export interface ScrapeSource {
+  id: string
+  label: string
+  description: string
+  exclusive: boolean
+  titleFormats?: string
+  media: MediaSupport[]
+  options: SourceOption[]
+}
+
+export interface SourceCatalog {
+  media: { id: Media, label: string }[]
+  scopes: { id: TitleScope, label: string, help?: string, fields: ScopeField[] | null }[]
+  seasons: string[]
+  // The years a season or year scope takes.
+  years: { min: number, max: number }
+  // The Recently updated window, in days, and the windows offered first.
+  since: { minDays: number, maxDays: number, presets: number[] }
+  sources: ScrapeSource[]
+}
+
+export type OptionValue = boolean | number | string[]
+
+export interface ScrapeRequest {
+  media: Media
+  scope: { type: TitleScope, season?: string, year?: number, titles?: string[], since?: string }
+  sources: { id: string, options?: Record<string, OptionValue> }[]
+  force?: boolean
+}
+
+export interface PlannedRun {
+  source: string
+  kind: string
+  summary: string
+  // Null when the run could not be planned (see error).
+  command: string[] | null
+  note?: string
+  exclusive: boolean
+  // Why this run cannot be planned (no command then): the request would
+  // be refused for it.
+  error?: string
+}
+
+export interface RequestResult {
+  id: string
+  runs: ScrapeRun[]
+}
+
+export const getSources = (): Promise<SourceCatalog> => call<SourceCatalog>('/sources')
+
+export const previewRequest = async (req: ScrapeRequest): Promise<PlannedRun[]> =>
+  (await call<{ runs: PlannedRun[] }>('/requests/preview', {method: 'POST', body: JSON.stringify(req)})).runs
+
+export const startRequest = (req: ScrapeRequest): Promise<RequestResult> =>
+  call<RequestResult>('/requests', {method: 'POST', body: JSON.stringify(req)})
 
 export const cancelRun = (name: string): Promise<void> =>
   call<void>(`/${encodeURIComponent(name)}`, {method: 'DELETE'})

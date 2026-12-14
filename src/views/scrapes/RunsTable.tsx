@@ -1,4 +1,4 @@
-import React, {useState} from 'react'
+import React, {useEffect, useRef, useState} from 'react'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {differenceInSeconds, formatDistanceToNowStrict} from 'date-fns'
 import {cancelRun, ScrapeRun} from '../../services/api/scrapes'
@@ -7,6 +7,7 @@ import Chip from '../../components/Chip'
 import EmptyState from '../../components/EmptyState'
 import SegBar from './run/SegBar'
 import {runStatusText} from './run/format'
+import {commandLine} from './StartScrape'
 
 // Item progress under a run's summary: a bar of what finished out of what is
 // known, and how many failed.
@@ -37,12 +38,52 @@ function duration(run: ScrapeRun, now: Date): string {
   return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`
 }
 
+// Runs one scrape request started stay together, in the place of the
+// request's newest run; every other run is a group of one.
+const finished = new Set(['succeeded', 'failed', 'cancelled'])
+
+// Whether a just-started request's runs have all finished, so its
+// highlight can go.
+export function requestFinished(runs: ScrapeRun[], request: string): boolean {
+  const group = runs.filter((r) => r.request === request)
+  return group.length > 0 && group.every((r) => finished.has(r.status))
+}
+
+export function groupRuns(runs: ScrapeRun[]): ScrapeRun[][] {
+  const groups: ScrapeRun[][] = []
+  const byRequest = new Map<string, ScrapeRun[]>()
+  for (const run of runs) {
+    if (!run.request) {
+      groups.push([run])
+      continue
+    }
+    const group = byRequest.get(run.request)
+    if (group) {
+      group.push(run)
+    } else {
+      const g = [run]
+      byRequest.set(run.request, g)
+      groups.push(g)
+    }
+  }
+  return groups
+}
+
 interface Props {
   runs: ScrapeRun[]
   onSelect: (name: string) => void
+  // A request just started here: its group is scrolled to and highlighted.
+  highlight?: string
 }
 
-export default function RunsTable({runs, onSelect}: Props) {
+export default function RunsTable({runs, onSelect, highlight}: Props) {
+  const freshRow = useRef<HTMLTableRowElement | null>(null)
+  // Scrolled to when the group appears and again as more of its runs come
+  // in (the list can show the first before the rest).
+  const freshCount = highlight ? runs.filter((r) => r.request === highlight).length : 0
+  useEffect(() => {
+    if (freshCount > 0) freshRow.current?.scrollIntoView({behavior: 'smooth', block: 'center'})
+  }, [freshCount, highlight])
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState<string | null>(null)
   const cancel = useMutation({
@@ -72,11 +113,23 @@ export default function RunsTable({runs, onSelect}: Props) {
       </tr>
       </thead>
       <tbody>
-      {runs.map((run) => {
+      {groupRuns(runs).map((group) => group.map((run, i) => {
         const active = run.status === 'pending' || run.status === 'running'
         return (
-          <tr key={run.name}
-              className="is-clickable align-top"
+          <React.Fragment key={run.name}>
+          {group.length > 1 && i === 0 && (
+            <tr className={`run-group-head${run.request === highlight ? ' is-fresh' : ''}`}
+                ref={run.request === highlight ? freshRow : undefined}>
+              <td colSpan={6}>
+                {run.request === highlight ? 'Just started' : 'One request'} · {group.length} runs
+                <span className="text-weeb-fg-muted">
+                  {' · '}{formatDistanceToNowStrict(new Date(run.createdAt), {addSuffix: true})}
+                  {run.triggeredBy ? ` · ${run.triggeredBy}` : ''}
+                </span>
+              </td>
+            </tr>
+          )}
+          <tr className={`is-clickable align-top${group.length > 1 ? ' run-in-group' : ''}${highlight && run.request === highlight ? ' is-fresh' : ''}`}
               onClick={() => onSelect(run.name)}>
             <td className="hidden sm:table-cell">
               <Chip size="sm" tone={runStatusText(run).tone} dot live={run.status === 'running'}>
@@ -96,7 +149,7 @@ export default function RunsTable({runs, onSelect}: Props) {
               <div className="font-medium truncate" title={run.summary}>{run.summary}</div>
               <ProgressLine run={run}/>
               <div className="num text-weeb-fg-muted !text-[11px] truncate mt-0.5" title={run.command?.join(' ')}>
-                {run.command?.join(' ')}
+                {run.command && commandLine(run.command)}
               </div>
               {/* Under 1280px the started / took / by columns fold into one line here. */}
               <div className="xl:hidden num text-weeb-fg-muted !text-[11px] truncate mt-0.5"
@@ -131,8 +184,9 @@ export default function RunsTable({runs, onSelect}: Props) {
               ))}
             </td>
           </tr>
+          </React.Fragment>
         )
-      })}
+      }))}
       </tbody>
     </table>
     </div>
