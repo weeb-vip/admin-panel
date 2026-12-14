@@ -42,10 +42,13 @@ export function expectedTotal(s: RunSummary): { n: number, atLeast: boolean } | 
 
 // The time left from the expected size: what is left of it at the recent
 // finishing rate. Undefined when the run has no expected size, has ended,
-// or nothing finished lately (the server's ETA says why then).
-export function expectedEta(s: RunSummary): ExpectedEta | undefined {
+// or nothing finished lately (the server's ETA says why then). running: the
+// run's Job is running or pending, which outweighs a summary that says the
+// run ended (an older API ended a run at its first pass's summary).
+export function expectedEta(s: RunSummary, running = false): ExpectedEta | undefined {
   const total = expectedTotal(s)
-  if (!total || !s.live || s.eta.state === 'finished' || s.throughputPerMin <= 0) return undefined
+  if (!total || s.throughputPerMin <= 0) return undefined
+  if (!running && (!s.live || s.eta.state === 'finished')) return undefined
   const left = Math.max(total.n - s.counts.finished, 0)
   const secs = (left / s.throughputPerMin) * 60
   const rate = `${fmt(Math.round(s.throughputPerMin))}/min`
@@ -57,4 +60,33 @@ export function expectedEta(s: RunSummary): ExpectedEta | undefined {
   const t = minutesText(secs)
   return {text: t === 'under a minute' ? 'Under a minute' : t,
     note: `estimate · ${fmt(left)} of about ${fmt(total.n)} left at ${rate}`}
+}
+
+// The stat for the time left, from the server's ETA. A run whose Job is
+// running is never "Finished": its time left is unknown instead.
+export function etaStat(s: RunSummary, running = false): ExpectedEta {
+  const eta = s.eta
+  if (eta.state === 'finished' && running) {
+    return {text: '—', note: 'time left unknown · the run is still going'}
+  }
+  switch (eta.state) {
+    case 'finished':
+      return {text: 'Finished', note: eta.note || 'time left'}
+    case 'not_yet':
+      return {text: 'Not yet', note: eta.note || 'time left'}
+    case 'estimate': {
+      const t = minutesText(eta.seconds ?? 0)
+      return {text: t === 'under a minute' ? 'Under a minute' : t, note: eta.note || 'time left'}
+    }
+    default:
+      return {text: '—', note: eta.note || 'time left'}
+  }
+}
+
+// What the run's passes say, when it has had more than one: "pass 2" while
+// it runs, "2 passes" once it is done. Undefined for a run of one pass.
+export function passesText(s: RunSummary, running: boolean): string | undefined {
+  const started = s.passesStarted ?? 0
+  if (started < 2) return undefined
+  return running ? `pass ${started}` : `${started} passes`
 }

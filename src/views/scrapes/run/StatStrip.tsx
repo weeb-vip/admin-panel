@@ -2,22 +2,7 @@ import React from 'react'
 import {RunSummary} from '../../../services/api/scrapes'
 import SegBar from './SegBar'
 import {n} from './format'
-import {expectedEta, expectedTotal} from './runSource'
-
-function etaText(s: RunSummary): string {
-  switch (s.eta.state) {
-    case 'finished':
-      return 'Finished'
-    case 'not_yet':
-      return 'Not yet'
-    case 'estimate': {
-      const m = Math.round((s.eta.seconds ?? 0) / 60)
-      return m < 1 ? 'Under a minute' : m < 90 ? `~${m} min` : `~${Math.round(m / 6) / 10} h`
-    }
-    default:
-      return '—'
-  }
-}
+import {etaStat, expectedEta, expectedTotal} from './runSource'
 
 function Stat({value, label, tone, title}: { value: React.ReactNode, label: React.ReactNode, tone?: string, title?: string }) {
   return (
@@ -30,12 +15,18 @@ function Stat({value, label, tone, title}: { value: React.ReactNode, label: Reac
 
 // caption is the run's source's line about what its items add (the source
 // registry's runCaption); none for a source the registry does not know.
-export default function StatStrip({summary, caption}: { summary: RunSummary, caption?: string }) {
+// running: the run's Job is running or pending; it outweighs a summary that
+// says the run is over.
+export default function StatStrip({summary, caption, running = false}: { summary: RunSummary, caption?: string, running?: boolean }) {
   const c = summary.counts
   const grew = summary.window.queued
-  const live = summary.live
+  const live = summary.live || running
   const expected = expectedTotal(summary)
-  const eta = expectedEta(summary)
+  const eta = expectedEta(summary, running) ?? etaStat(summary, running)
+  const fromExpected = !!expectedEta(summary, running)
+  // An older API ended a running run at its first pass's summary and took
+  // its rate over that instant: no rate is better than that one.
+  const confused = running && summary.eta.state === 'finished'
   const barTotal = expected ? expected.n : c.known
   return (
     <section className="panel panel-body space-y-4" aria-label="Run progress">
@@ -59,10 +50,10 @@ export default function StatStrip({summary, caption}: { summary: RunSummary, cap
                 label={<>known so far{live && <> · <span className={grew ? 'text-weeb-amber' : ''}>+{n(grew)} in the last 2 min</span></>}</>}
                 title="Every page queued so far. Pages queue more pages, so this grows while the run works."/>
         )}
-        <Stat value={`${Math.round(summary.throughputPerMin)}/min`} label="finishing, last 2 min"/>
-        {eta
+        <Stat value={confused ? '—' : `${Math.round(summary.throughputPerMin)}/min`} label="finishing, last 2 min"/>
+        {fromExpected
           ? <Stat value={eta.text} label={eta.note} title="An estimate: what is left of the expected titles at the rate items finished over the last 2 minutes."/>
-          : <Stat value={etaText(summary)} label={summary.eta.note || 'time left'}/>}
+          : <Stat value={eta.text} label={eta.note}/>}
       </div>
       <div className="space-y-2">
         <SegBar total={barTotal}
