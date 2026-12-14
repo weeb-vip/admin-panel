@@ -12,7 +12,10 @@ import {
   scopeFields,
   scopeOff,
   seasonLabel,
-  SINCE_CHOICES,
+  allNewOffered,
+  daysLabel,
+  SINCE_ALL,
+  sinceDays,
   sourceRows,
   titleFormats,
   visibleOptions,
@@ -40,8 +43,9 @@ function Heading({children}: { children: React.ReactNode }) {
 // A number input that lets you type freely (an empty box, a half-typed
 // year) and settles on a value in [min, max] when you leave it; what is
 // stored is always in range.
-export function NumberField({id, value, min, max, fallback, className, onChange}: {
+export function NumberField({id, value, min, max, fallback, className, ariaLabel, onChange}: {
   id: string
+  ariaLabel?: string
   value: number
   min?: number
   max?: number
@@ -53,7 +57,7 @@ export function NumberField({id, value, min, max, fallback, className, onChange}
   useEffect(() => setText(String(value)), [value])
   const settle = (raw: string) => clampInt(raw, {min, max, default: fallback})
   return (
-    <input id={id} type="number" inputMode="numeric" className={className} min={min} max={max} value={text}
+    <input id={id} aria-label={ariaLabel} type="number" inputMode="numeric" className={className} min={min} max={max} value={text}
            onChange={(e) => {
              setText(e.target.value)
              const n = Number(e.target.value)
@@ -72,6 +76,46 @@ export function NumberField({id, value, min, max, fallback, className, onChange}
 // "· MyAnimeList, AniList": which sources an option goes to.
 function For({names}: { names: string[] }) {
   return <span className="text-weeb-fg-muted font-normal"> · {names.join(', ')}</span>
+}
+
+// Recently updated's window: the registry's presets, any number of days
+// in its range, and all new where a source takes it.
+function SinceField({catalog, state, onChange}: {
+  catalog: SourceCatalog
+  state: RequestFormState
+  onChange: (since: string) => void
+}) {
+  const {minDays, maxDays, presets} = catalog.since
+  const days = sinceDays(state.since)
+  const custom = days !== null && !presets.includes(days)
+  return (
+    <div className="space-y-2">
+      <span className="field-label" id="req-since">Changed in the last</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="seg" role="radiogroup" aria-labelledby="req-since">
+          {presets.map((n) => (
+            <Chip key={n} role="radio" ariaChecked={days === n} selected={days === n} onClick={() => onChange(`${n}d`)}>
+              {daysLabel(n)}
+            </Chip>
+          ))}
+          {allNewOffered(catalog, state.media) && (
+            <Chip role="radio" ariaChecked={state.since === SINCE_ALL} selected={state.since === SINCE_ALL}
+                  title="Every new link, however old; only some sources can"
+                  onClick={() => onChange(SINCE_ALL)}>
+              All new links
+            </Chip>
+          )}
+        </div>
+        <label className={`flex items-center gap-2 text-sm ${custom ? 'text-weeb-fg' : 'text-weeb-fg-secondary'}`}>
+          or
+          <NumberField id="req-since-days" className={`field w-20${custom ? ' ring-1 ring-weeb-accent' : ''}`}
+                       min={minDays} max={maxDays} value={days ?? 14} fallback={days ?? 14}
+                       onChange={(n) => onChange(`${n}d`)}/>
+          days
+        </label>
+      </div>
+    </div>
+  )
 }
 
 export default function RequestForm({catalog, state, onChange, footer}: Props) {
@@ -147,12 +191,7 @@ export default function RequestForm({catalog, state, onChange, footer}: Props) {
           </div>
         )}
         {fields.includes('since') && (
-          <div>
-            <label className="field-label" htmlFor="req-since">Changed in the last</label>
-            <select id="req-since" className="field w-40" value={state.since} onChange={(e) => set({since: e.target.value})}>
-              {SINCE_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </select>
-          </div>
+          <SinceField catalog={catalog} state={state} onChange={(since) => set({since})}/>
         )}
       </section>
 
@@ -207,6 +246,8 @@ export default function RequestForm({catalog, state, onChange, footer}: Props) {
                   </div>
                 )
               case 'choices': {
+                // The stored list, all media's choices: only this media's
+                // are shown, and the list is narrowed when it is sent.
                 const picked = Array.isArray(value) ? value : []
                 return (
                   <fieldset key={option.id}>

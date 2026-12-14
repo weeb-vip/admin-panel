@@ -1,14 +1,16 @@
-import React, {useState} from 'react'
+import React, {useEffect, useState} from 'react'
 import {useNavigate} from 'react-router-dom'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 import {listRuns, RequestResult, ScrapeRun} from '../../services/api/scrapes'
 import StartScrape from './StartScrape'
 import OtherActions from './OtherActions'
-import RunsTable from './RunsTable'
+import RunsTable, {requestFinished} from './RunsTable'
 import PageHeader from '../../components/PageHeader'
 import Panel from '../../components/Panel'
 import Loader from '../../components/Loader'
 import ErrorBanner from '../../components/ErrorBanner'
+
+const FRESH_FOR_MS = 2 * 60_000
 
 export default function Scrapes() {
   const navigate = useNavigate()
@@ -19,6 +21,15 @@ export default function Scrapes() {
     refetchInterval: 5000,
   })
   const [fresh, setFresh] = useState<string | undefined>()
+  // "Just started" lasts about two minutes, or until its runs all finish.
+  useEffect(() => {
+    if (!fresh) return
+    const t = setTimeout(() => setFresh(undefined), FRESH_FOR_MS)
+    return () => clearTimeout(t)
+  }, [fresh])
+  useEffect(() => {
+    if (fresh && runs.data && requestFinished(runs.data, fresh)) setFresh(undefined)
+  }, [fresh, runs.data])
   const open = (name: string) => navigate(`/scrapes/${encodeURIComponent(name)}`)
   // One run opens it; several stay here, where Recent runs shows them
   // grouped, scrolled to and highlighted.

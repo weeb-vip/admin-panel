@@ -28,10 +28,16 @@ export function commandLine(command: string[]): string {
   return c[0] === '/bin/sh' && c[1] === '-c' && c.length === 3 ? c[2] : c.join(' ')
 }
 
-// The plan on screen is not the request's: still waiting for the debounce,
-// or for the preview to come back.
-export function planIsStale(request: ScrapeRequest, planned: ScrapeRequest, fetching: boolean): boolean {
-  return fetching || JSON.stringify(request) !== JSON.stringify(planned)
+// The plan asked for is not the request's: still waiting for the debounce.
+export function planIsStale(request: ScrapeRequest, planned: ScrapeRequest): boolean {
+  return JSON.stringify(request) !== JSON.stringify(planned)
+}
+
+// Whether a failed preview should hold Start back: only when the server
+// refused the request (4xx), which Start would get too. A network error or
+// a 5xx says nothing about the request, so Start can still try.
+export function previewBlocksStart(err: unknown): boolean {
+  return err instanceof ScrapeApiError && err.status >= 400 && err.status < 500
 }
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -43,8 +49,20 @@ function useDebounced<T>(value: T, ms: number): T {
   return v
 }
 
-export function PlanList({runs, error, loading}: { runs: PlannedRun[] | undefined, error: string | null, loading: boolean }) {
-  if (error) return <p className="m-0 text-sm text-weeb-amber">{error}</p>
+export function PlanList({runs, error, loading, onRetry}: {
+  runs: PlannedRun[] | undefined
+  error: string | null
+  loading: boolean
+  onRetry?: () => void
+}) {
+  if (error) {
+    return (
+      <p className="m-0 text-sm text-weeb-amber">
+        {error}
+        {onRetry && <>{' '}<button type="button" className="p-0 bg-transparent border-0 underline text-weeb-accent hover:text-weeb-accent-hover cursor-pointer" onClick={onRetry}>Retry preview</button></>}
+      </p>
+    )
+  }
   if (!runs) return loading ? <Loader size="sm" block={false}/> : null
   if (runs.length === 0) return <p className="m-0 text-sm text-weeb-fg-muted">Nothing yet — tick a source.</p>
   return (
@@ -52,7 +70,9 @@ export function PlanList({runs, error, loading}: { runs: PlannedRun[] | undefine
       {runs.map((r) => (
         <li key={r.source} className="inset px-3.5 py-3 space-y-1.5">
           <div className="font-medium text-weeb-fg">{r.summary}</div>
-          <code className="block num !text-[12px] text-weeb-fg-secondary whitespace-pre-wrap break-words">{commandLine(r.command)}</code>
+          {r.error
+            ? <div className="text-[13px] text-weeb-amber">{r.error}</div>
+            : <code className="block num !text-[12px] text-weeb-fg-secondary whitespace-pre-wrap break-words">{commandLine(r.command || [])}</code>}
           {r.note && <div className="text-[13px] text-weeb-fg-muted">{r.note}</div>}
         </li>
       ))}
@@ -77,7 +97,8 @@ function Form({catalog, onStarted, otherActions}: {
     queryFn: () => previewRequest(planned),
     enabled: planned.sources.length > 0,
     keepPreviousData: true,
-    retry: false,
+    refetchOnWindowFocus: false,
+    retry: 1,
   })
 
   const mutation = useMutation({
@@ -107,8 +128,17 @@ function Form({catalog, onStarted, otherActions}: {
     : mutation.error && !(mutation.error instanceof ScrapeApiError) ? String(mutation.error) : null
   // Start waits for the plan of exactly this request: the button never
   // starts something other than what "What this starts" shows.
-  const stale = planIsStale(request, planned, plan.isFetching)
-  const planError = n === 0 || stale ? null : plan.error instanceof Error ? plan.error.message : null
+  const stale = planIsStale(request, planned) || plan.isPreviousData
+  const planFailed = n > 0 && !stale && plan.isError
+  const planError = planFailed
+    ? previewBlocksStart(plan.error)
+      ? (plan.error as Error).message
+      : 'Could not load the preview; Start still works.'
+    : null
+  // A run the server could not plan (a missing CronJob): the request
+  // would be refused for it.
+  const runError = !stale && plan.data?.some((r) => r.error)
+  const blocked = (planFailed && previewBlocksStart(plan.error)) || !!runError
   const exclusive = liveSources(catalog, state).filter((s) => s.exclusive).map((s) => s.label)
 
   const footer = (
@@ -126,8 +156,8 @@ function Form({catalog, onStarted, otherActions}: {
       <div className="flex flex-wrap items-center gap-4">
         <Button color={ButtonColor.blue} showLabel size="md"
                 label={mutation.isLoading ? 'Starting…' : startLabel(n)}
-                disabled={n === 0 || stale || mutation.isLoading || !!busy || !!planError} onClick={() => start(false)}/>
-        {planError && <span className="text-sm text-weeb-amber">{planError}</span>}
+                disabled={n === 0 || stale || mutation.isLoading || !!busy || blocked} onClick={() => start(false)}/>
+        {blocked && planError && <span className="text-sm text-weeb-amber">{planError}</span>}
         {started !== null && !planError && (
           <span className="text-sm text-weeb-green" role="status">
             Started {started === 1 ? '1 run' : `${started} runs`} — see Recent runs
@@ -146,7 +176,8 @@ function Form({catalog, onStarted, otherActions}: {
         <Panel title="What this starts"
                actions={plan.isFetching ? <Loader size="sm" block={false}/> : undefined}>
           <div className="space-y-3">
-            <PlanList runs={n === 0 ? [] : plan.data} error={planError} loading={plan.isLoading || (stale && !plan.data)}/>
+            <PlanList runs={n === 0 ? [] : plan.data} error={planError} loading={plan.isLoading || (stale && !plan.data)}
+                      onRetry={planFailed ? () => { void plan.refetch() } : undefined}/>
             <p className="m-0 text-[13px] text-weeb-fg-muted leading-relaxed">
               One run per source, grouped as one request in Recent runs.
               {exclusive.length > 0 && ` ${exclusive.join(' and ')} still ${exclusive.length === 1 ? 'runs' : 'run'} one scrape at a time.`}

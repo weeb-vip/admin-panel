@@ -40,6 +40,15 @@ function duration(run: ScrapeRun, now: Date): string {
 
 // Runs one scrape request started stay together, in the place of the
 // request's newest run; every other run is a group of one.
+const finished = new Set(['succeeded', 'failed', 'cancelled'])
+
+// Whether a just-started request's runs have all finished, so its
+// highlight can go.
+export function requestFinished(runs: ScrapeRun[], request: string): boolean {
+  const group = runs.filter((r) => r.request === request)
+  return group.length > 0 && group.every((r) => finished.has(r.status))
+}
+
 export function groupRuns(runs: ScrapeRun[]): ScrapeRun[][] {
   const groups: ScrapeRun[][] = []
   const byRequest = new Map<string, ScrapeRun[]>()
@@ -69,10 +78,12 @@ interface Props {
 
 export default function RunsTable({runs, onSelect, highlight}: Props) {
   const freshRow = useRef<HTMLTableRowElement | null>(null)
-  const shown = !!highlight && runs.some((r) => r.request === highlight)
+  // Scrolled to when the group appears and again as more of its runs come
+  // in (the list can show the first before the rest).
+  const freshCount = highlight ? runs.filter((r) => r.request === highlight).length : 0
   useEffect(() => {
-    if (shown) freshRow.current?.scrollIntoView({behavior: 'smooth', block: 'center'})
-  }, [shown, highlight])
+    if (freshCount > 0) freshRow.current?.scrollIntoView({behavior: 'smooth', block: 'center'})
+  }, [freshCount, highlight])
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState<string | null>(null)
   const cancel = useMutation({
@@ -111,7 +122,10 @@ export default function RunsTable({runs, onSelect, highlight}: Props) {
                 ref={run.request === highlight ? freshRow : undefined}>
               <td colSpan={6}>
                 {run.request === highlight ? 'Just started' : 'One request'} · {group.length} runs
-                <span className="text-weeb-fg-muted"> · {formatDistanceToNowStrict(new Date(run.createdAt), {addSuffix: true})} · {run.triggeredBy}</span>
+                <span className="text-weeb-fg-muted">
+                  {' · '}{formatDistanceToNowStrict(new Date(run.createdAt), {addSuffix: true})}
+                  {run.triggeredBy ? ` · ${run.triggeredBy}` : ''}
+                </span>
               </td>
             </tr>
           )}

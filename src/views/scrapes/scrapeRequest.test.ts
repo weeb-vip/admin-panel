@@ -16,6 +16,10 @@ import {
   startLabel,
   visibleOptions,
   whyNot,
+  allNewOffered,
+  SINCE_ALL,
+  sinceDays,
+  sinceValue,
 } from './scrapeRequest'
 
 // fixtures/sources.json is scraper-api's GET /api/scrapes/sources.
@@ -134,7 +138,7 @@ describe('the request body', () => {
       media: 'anime',
       scope: {type: 'season', season: 'WINTER', year: 2027},
       sources: [
-        {id: 'mal', options: {data: ['main', 'characters'], concurrency: 1}},
+        {id: 'mal', options: {concurrency: 1}},
         {id: 'anilist', options: {limit: 0, dryRun: false}},
       ],
     })
@@ -199,7 +203,26 @@ describe('values', () => {
     const s = state({scope: 'catalog', picked: {mal: true}, values: {data: []}})
     expect(buildScrapeRequest(catalog, s).sources[0].options!.data).toEqual(['main'])
     const t = state({scope: 'catalog', picked: {mal: true}, values: {data: ['characters', 'episodes']}})
-    expect(buildScrapeRequest(catalog, t).sources[0].options!.data).toEqual(['main', 'characters', 'episodes'])
+    expect(buildScrapeRequest(catalog, t).sources[0].options!.data).toBeUndefined()
+  })
+
+  it('takes every data part by default and sends none for the full set', () => {
+    const s = state({scope: 'catalog', picked: {mal: true}})
+    expect(s.values.data).toEqual(['main', 'characters', 'episodes'])
+    expect(buildScrapeRequest(catalog, s).sources[0].options).toEqual({concurrency: 1})
+    const manga = pickMedia(catalog, s, 'manga')
+    expect(buildScrapeRequest(catalog, manga).sources[0].options).toEqual({concurrency: 1})
+    const narrowed = {...s, values: {...s.values, data: ['main', 'episodes']}}
+    expect(buildScrapeRequest(catalog, narrowed).sources[0].options!.data).toEqual(['main', 'episodes'])
+  })
+
+  it('keeps an anime-only data part through a switch to manga and back', () => {
+    const s = state({scope: 'catalog', picked: {mal: true}, values: {data: ['main', 'episodes']}})
+    const manga = pickMedia(catalog, s, 'manga')
+    expect(buildScrapeRequest(catalog, manga).sources[0].options!.data).toEqual(['main']) // narrowed only when sent
+    expect(manga.values.data).toEqual(['main', 'episodes'])
+    const back = pickMedia(catalog, manga, 'anime')
+    expect(buildScrapeRequest(catalog, back).sources[0].options!.data).toEqual(['main', 'episodes'])
   })
 
   it('clamps numbers to the option range, and junk to the default', () => {
@@ -229,7 +252,7 @@ describe('values', () => {
 
   it('seeds the shown values so every source is sent the same one', () => {
     const s = initialState(catalog, winter)
-    expect(s.values).toMatchObject({data: ['main', 'characters'], concurrency: 1, limit: 0, dryRun: false})
+    expect(s.values).toMatchObject({data: ['main', 'characters', 'episodes'], concurrency: 1, limit: 0, dryRun: false})
     const later = seedValues(catalog, {...s, scope: 'catalog', picked: {anilist: true}})
     expect(later.values.includeMatched).toBe(false)
     expect(seedValues(catalog, later)).toBe(later)
@@ -245,5 +268,32 @@ describe('values', () => {
     expect(limit.sources.map((x) => x.id)).toEqual(['anilist', 'tight'])
     const body = buildScrapeRequest(cat, {...s, values: {...s.values, limit: 500}})
     expect(body.sources.map((x) => x.options!.limit)).toEqual([100, 100])
+  })
+})
+
+describe('the Recently updated window', () => {
+  const updated = (patch: Partial<RequestFormState> = {}) => state({scope: 'updated', picked: {mal: true, anilist: true}, ...patch})
+
+  it('takes the registry presets and any day count in range', () => {
+    expect(catalog.since).toEqual({minDays: 1, maxDays: 365, presets: [1, 7, 30, 90]})
+    expect(sinceDays('45d')).toBe(45)
+    expect(sinceDays(SINCE_ALL)).toBeNull()
+    expect(buildScrapeRequest(catalog, updated({since: '90d'})).scope).toEqual({type: 'updated', since: '90d'})
+    expect(buildScrapeRequest(catalog, updated({since: '45d'})).scope.since).toBe('45d')
+    expect(sinceValue(catalog, '900d')).toBe('365d')
+    expect(sinceValue(catalog, '0d')).toBe('1d')
+    expect(sinceValue(catalog, 'junk')).toBe('7d')
+  })
+
+  it('offers all new where the registry allows it, and only to those sources', () => {
+    expect(allNewOffered(catalog, 'anime')).toBe(true)
+    expect(allNewOffered(catalog, 'manga')).toBe(false)
+    const s = updated({since: SINCE_ALL})
+    expect(liveSources(catalog, s).map((x) => x.id)).toEqual(['mal'])
+    expect(sourceRows(catalog, s).find((r) => r.source.id === 'anilist')).toMatchObject({
+      checked: false, reason: 'Needs a window of days, not all new',
+    })
+    expect(buildScrapeRequest(catalog, s)).toMatchObject({scope: {type: 'updated', since: 'all'}, sources: [{id: 'mal'}]})
+    expect(liveSources(catalog, updated({since: '7d'})).map((x) => x.id)).toEqual(['mal', 'anilist'])
   })
 })

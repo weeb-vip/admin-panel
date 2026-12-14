@@ -276,6 +276,8 @@ export interface ScopeSupport {
   supported: boolean
   reason?: string
   note?: string
+  // Recently updated: the source also takes since "all" (every new title).
+  allNew?: boolean
 }
 
 export interface MediaSupport {
@@ -323,6 +325,8 @@ export interface SourceCatalog {
   seasons: string[]
   // The years a season or year scope takes.
   years: { min: number, max: number }
+  // The Recently updated window, in days, and the windows offered first.
+  since: { minDays: number, maxDays: number, presets: number[] }
   sources: ScrapeSource[]
 }
 
@@ -339,9 +343,13 @@ export interface PlannedRun {
   source: string
   kind: string
   summary: string
-  command: string[]
+  // Null when the run could not be planned (see error).
+  command: string[] | null
   note?: string
   exclusive: boolean
+  // Why this run cannot be planned (no command then): the request would
+  // be refused for it.
+  error?: string
 }
 
 export interface RequestResult {

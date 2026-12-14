@@ -66,6 +66,16 @@
     "min": 1917,
     "max": 2028
   },
+  "since": {
+    "minDays": 1,
+    "maxDays": 365,
+    "presets": [
+      1,
+      7,
+      30,
+      90
+    ]
+  },
   "sources": [
     {
       "id": "mal",
@@ -96,7 +106,8 @@
             {
               "scope": "updated",
               "supported": true,
-              "note": "Titles whose links were collected in the window (MyAnimeList has no change feed); hours round up to a day."
+              "note": "Titles whose links were collected in the window (MyAnimeList has no change feed); hours round up to a day.",
+              "allNew": true
             },
             {
               "scope": "catalog",
@@ -155,7 +166,8 @@
           "type": "choices",
           "default": [
             "main",
-            "characters"
+            "characters",
+            "episodes"
           ],
           "choices": [
             {
@@ -506,6 +518,12 @@
           "short": "dry run",
           "type": "bool",
           "default": false
+        }
+      ],
+      "alongside": [
+        {
+          "source": "mangadex",
+          "note": "Runs alongside MangaDex: ties MangaDex makes in this run are refreshed next time."
         }
       ]
     }

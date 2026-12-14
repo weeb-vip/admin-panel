@@ -4,6 +4,8 @@ import Button, {ButtonColor} from '../../components/Button'
 import Panel from '../../components/Panel'
 import ErrorBanner from '../../components/ErrorBanner'
 import {ScrapeApiError, ScrapeRun, triggerScrape, TriggerRequest} from '../../services/api/scrapes'
+import {NumberField} from './RequestForm'
+import {clampInt} from './scrapeRequest'
 
 // The two things that are not a scrape request: run a CronJob exactly as
 // scheduled, and MAL's link collection (maintenance: it finds pages to
@@ -17,11 +19,14 @@ const CRONJOBS = [
 
 type Action = 'cronjob' | 'collect'
 
+// scraper-api refuses more: MAL's manga ranking is about that long.
+export const MAX_RANKING_PAGES = 1700
+
 export function otherActionRequest(action: Action, f: { cronJob: string, target: 'anime' | 'manga', pages: number, concurrency: number }, force: boolean): TriggerRequest {
   if (action === 'cronjob') return {kind: 'cronjob', cronJob: f.cronJob, force}
   return {
     kind: 'collect', target: f.target, concurrency: Math.min(5, Math.max(1, Math.trunc(f.concurrency) || 1)), force,
-    ...(f.target === 'manga' && f.pages > 0 ? {pages: f.pages} : {}),
+    ...(f.target === 'manga' && f.pages > 0 ? {pages: clampInt(f.pages, {min: 0, max: MAX_RANKING_PAGES, default: 0})} : {}),
   }
 }
 
@@ -74,8 +79,10 @@ export default function OtherActions({onStarted}: { onStarted: (run: ScrapeRun) 
               <option value="manga">Manga</option>
             </select>
             {target === 'manga' && (
-              <input aria-label="Ranking pages (0 = default)" title="Ranking pages (0 = default)" type="number" min={0} max={1700}
-                     className="field w-24" value={pages} onChange={(e) => setPages(parseInt(e.target.value, 10) || 0)}/>
+              <span title="Ranking pages (0 = default)">
+                <NumberField id="collect-pages" ariaLabel="Ranking pages (0 = default)" className="field w-24" min={0} max={MAX_RANKING_PAGES}
+                             value={pages} fallback={0} onChange={setPages}/>
+              </span>
             )}
             <select aria-label="Pages at once" title="Pages at once" className="field w-auto" value={concurrency}
                     onChange={(e) => setConcurrency(parseInt(e.target.value, 10))}>
