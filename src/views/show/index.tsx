@@ -1,4 +1,4 @@
-import {useLocation, useParams} from "react-router-dom";
+import {useLocation, useParams, useSearchParams} from "react-router-dom";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {fetchDetails} from "../../services/queries";
 import {AnimeQuery} from "../../gql/graphql";
@@ -13,6 +13,7 @@ import Characters from "./components/Characters";
 import Trailers from "./components/Trailers";
 import Chip from "../../components/Chip";
 import SectionHeader from "../../components/SectionHeader";
+import FieldsAndSources from "../catalog-fields/FieldsAndSources";
 
 function formatUpdatedAt(date?: string): string {
     if (!date) {
@@ -28,6 +29,7 @@ function Index() {
 
     // const queryClient = useQueryClient()
     const {id} = useParams()
+    const [searchParams] = useSearchParams()
     // const [mediaID, setMediaID] = useState<string | undefined>(undefined)
 
     const {
@@ -107,13 +109,17 @@ function Index() {
                             </div>
                         </div>
                         <div className="flex flex-col flex-grow px-4 py-6 sm:px-[var(--weeb-section-px)] sm:py-8">
-                            <Tabs tabs={["Episodes", "Characters", "Trailers", "Artworks"]} defaultTab={"Episodes"}>
+                            <Tabs tabs={["Episodes", "Fields & sources", "Characters", "Trailers", "Artworks"]}
+                                  defaultTab={searchParams.get("tab") === "fields" ? "Fields & sources" : "Episodes"}>
                                 <div className="flex flex-col pt-6 flex-grow">
                                   <>
                                     {show?.anime.episodes && (
                                       <Tables episodes={show?.anime?.episodes}/>
                                     )}
                                   </>
+                                </div>
+                                <div className="flex flex-col pt-6">
+                                  {id && <FieldsAndSources kind="anime" id={id}/>}
                                 </div>
                                 {/* table of characters */}
                                 <div></div>

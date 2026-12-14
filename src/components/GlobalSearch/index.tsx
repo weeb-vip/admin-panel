@@ -2,14 +2,14 @@ import React, {useEffect, useId, useMemo, useRef, useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
 import {useNavigate} from 'react-router-dom'
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome'
-import {faSearch, faUser} from '@fortawesome/free-solid-svg-icons'
+import {faBook, faSearch, faUser} from '@fortawesome/free-solid-svg-icons'
 import {format, isValid} from 'date-fns'
-import {AnimeHit, searchAnime} from '../../services/algolia'
+import {AnimeHit, searchAnime, searchWorks, WorkHit} from '../../services/algolia'
 import {accountLabel, AdminAccount, displayUsername, listAccounts, retryUnlessDenied} from '../../services/api/admin'
 
 interface Option {
   key: string
-  group: 'anime' | 'users'
+  group: 'anime' | 'manga' | 'users'
   to: string
   title: string
   sub: string
@@ -34,6 +34,18 @@ const animeOption = (hit: AnimeHit): Option => {
     title: hit.title_en || hit.title_jp || hit.id,
     sub: start && isValid(start) ? format(start, 'yyyy') : '',
     image: `https://cdn.weeb.vip/weeb/${hit.id}`,
+  }
+}
+
+const workOption = (hit: WorkHit): Option => {
+  const start = hit.published_from ? new Date(hit.published_from) : null
+  return {
+    key: `manga-${hit.objectID}`,
+    group: 'manga',
+    to: `/manga/${encodeURIComponent(hit.id)}`,
+    title: hit.title_en || hit.title_jp || hit.id,
+    sub: [hit.type ? hit.type.replace(/_/g, ' ').toLowerCase() : null, start && isValid(start) ? format(start, 'yyyy') : null]
+      .filter(Boolean).join(' · '),
   }
 }
 
@@ -84,6 +96,13 @@ export default function GlobalSearch({includeUsers}: { includeUsers: boolean }) 
     staleTime: 60_000,
     keepPreviousData: true,
   })
+  const works = useQuery({
+    queryKey: ['global-search-works', q],
+    queryFn: () => searchWorks(q),
+    enabled,
+    staleTime: 60_000,
+    keepPreviousData: true,
+  })
   const users = useQuery({
     queryKey: ['global-search-users', q],
     queryFn: () => listAccounts(q, 1, 5),
@@ -100,6 +119,11 @@ export default function GlobalSearch({includeUsers}: { includeUsers: boolean }) 
         options: (anime.data ?? []).map(animeOption),
         loading: anime.isLoading && anime.fetchStatus !== 'idle', error: anime.isError,
       },
+      {
+        group: 'manga', label: 'Manga',
+        options: (works.data ?? []).map(workOption),
+        loading: works.isLoading && works.fetchStatus !== 'idle', error: works.isError,
+      },
     ]
     if (includeUsers) {
       out.push({
@@ -109,7 +133,8 @@ export default function GlobalSearch({includeUsers}: { includeUsers: boolean }) 
       })
     }
     return out
-  }, [anime.data, anime.isLoading, anime.fetchStatus, anime.isError, users.data, users.isLoading, users.fetchStatus,
+  }, [anime.data, anime.isLoading, anime.fetchStatus, anime.isError, works.data, works.isLoading, works.fetchStatus,
+    works.isError, users.data, users.isLoading, users.fetchStatus,
     users.isError, includeUsers])
 
   const options = groups.flatMap((g) => g.options)
@@ -179,12 +204,12 @@ export default function GlobalSearch({includeUsers}: { includeUsers: boolean }) 
         className="ac-input gsearch-input"
         type="search"
         role="combobox"
-        aria-label={includeUsers ? 'Search anime and users' : 'Search anime'}
+        aria-label={includeUsers ? 'Search anime, manga and users' : 'Search anime and manga'}
         aria-expanded={showPanel}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={activeKey ? `${id}-${activeKey}` : undefined}
-        placeholder={narrow ? 'Search' : includeUsers ? 'Search anime and users' : 'Search anime'}
+        placeholder={narrow ? 'Search' : includeUsers ? 'Search anime, manga and users' : 'Search anime and manga'}
         autoComplete="off"
         spellCheck={false}
         value={input}
@@ -222,7 +247,9 @@ export default function GlobalSearch({includeUsers}: { includeUsers: boolean }) 
                            currentTarget.src = '/assets/not found.jpg'
                          }}/>
                   ) : (
-                    <span className="adm-avatar gsearch-avatar" aria-hidden="true"><FontAwesomeIcon icon={faUser}/></span>
+                    <span className="adm-avatar gsearch-avatar" aria-hidden="true">
+                      <FontAwesomeIcon icon={option.group === 'manga' ? faBook : faUser}/>
+                    </span>
                   )}
                   <div className="flex flex-col min-w-0">
                     <span className="ac-item-title truncate">{option.title}</span>

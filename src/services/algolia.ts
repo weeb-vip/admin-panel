@@ -21,3 +21,21 @@ export async function searchAnime(query: string, hitsPerPage = 6): Promise<Anime
   // @ts-ignore lite search results always carry hits for a plain query
   return (results[0]?.hits ?? []) as AnimeHit[]
 }
+
+export interface WorkHit {
+  objectID: string
+  id: string
+  title_en?: string
+  title_jp?: string
+  type?: string
+  published_from?: string
+}
+
+// The manga (and novels) index algolia-sync-work fills.
+export async function searchWorks(query: string, hitsPerPage = 4): Promise<WorkHit[]> {
+  const {results} = await searchClient.search<WorkHit>([
+    {indexName: 'works', query, params: {hitsPerPage}},
+  ])
+  // @ts-ignore lite search results always carry hits for a plain query
+  return (results[0]?.hits ?? []) as WorkHit[]
+}
