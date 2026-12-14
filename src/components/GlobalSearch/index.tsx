@@ -1,6 +1,7 @@
 import React, {useEffect, useId, useMemo, useRef, useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
 import {useNavigate} from 'react-router-dom'
+import {confirmLeave} from '../UnsavedChanges'
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome'
 import {faBook, faSearch, faUser} from '@fortawesome/free-solid-svg-icons'
 import {format, isValid} from 'date-fns'
@@ -158,6 +159,7 @@ export default function GlobalSearch({includeUsers}: { includeUsers: boolean }) 
 
   const choose = (option: Option | undefined) => {
     if (!option) return
+    if (!confirmLeave()) return // a page with unsaved changes, and the user stayed
     setOpen(false)
     setInput('')
     inputRef.current?.blur()
