@@ -40,6 +40,9 @@ export interface ScrapeRun {
   cronJob: string
   scheduled: boolean
   triggeredBy?: string
+  // The run's scraper sends per-item progress. False: it only logs, so no
+  // items will appear. Absent from older APIs.
+  reportsProgress?: boolean
   status: RunStatus
   reason?: string
   createdAt: string
