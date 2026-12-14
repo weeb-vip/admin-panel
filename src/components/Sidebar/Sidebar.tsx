@@ -8,6 +8,7 @@ import {
   faGaugeHigh,
   faLink,
   faMagnifyingGlass,
+  faRankingStar,
   faTags,
   faUsers,
   faXmark,
@@ -47,6 +48,7 @@ const GROUPS: { label: string | null, items: NavItem[] }[] = [
     label: 'Data pipeline',
     items: [
       {to: '/scrapes', label: 'Scrapes', icon: faCloudArrowDown, badge: 'scrapes'},
+      {to: '/field-priority', label: 'Field priority', icon: faRankingStar},
     ],
   },
   {

@@ -73,6 +73,8 @@ yarn graphql-codegen
    - `/link` - Link to TheTVDB
    - `/seasonal` - Seasonal linking (`?season=WINTER_2027` preselects a season)
    - `/scrapes`, `/users`, `/audit` - Scrapes, Users, the admin audit log
+   - `/field-priority` - which source wins each merged catalogue field (scraper-api `/api/scrapes/catalog`)
+   - `/manga/:id` - a manga's fields & sources; `/show/:id?tab=fields` is the same for an anime
    - `/search` - Search page
    - `/show/:id` - Show details page
    - Protected routes handled via `ProtectedRoute` component

@@ -23,6 +23,8 @@ export default function App() {
   const ScrapeRun = React.lazy(() => import('./scrapes/run'))
   const Users = React.lazy(() => import('./users'))
   const Tags = React.lazy(() => import('./tags'))
+  const FieldPriority = React.lazy(() => import('./field-priority'))
+  const Manga = React.lazy(() => import('./manga'))
   return (
     <Router>
       <Shell>
@@ -37,6 +39,8 @@ export default function App() {
             <Route path="/tags/:slug" element={<DefaultLayout><Tags/></DefaultLayout>}/>
             <Route path="/scrapes" element={<DefaultLayout><Scrapes/></DefaultLayout>}/>
             <Route path="/scrapes/:name" element={<DefaultLayout><ScrapeRun/></DefaultLayout>}/>
+            <Route path="/field-priority" element={<DefaultLayout><FieldPriority/></DefaultLayout>}/>
+            <Route path="/manga/:id" element={<DefaultLayout><Manga/></DefaultLayout>}/>
             <Route path="/users" element={<DefaultLayout><Users/></DefaultLayout>}/>
             <Route path="/users/:id" element={<DefaultLayout><Users/></DefaultLayout>}/>
             <Route path="/show/:id" element={<FullWidthLayout><Show /></FullWidthLayout>}/>
