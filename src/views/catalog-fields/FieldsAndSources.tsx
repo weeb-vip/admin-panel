@@ -17,15 +17,17 @@ import {
   TitleField,
   TitleView,
 } from '../../services/api/catalog'
-import {age, candidateNote, canUse, nextPickText} from './fields'
+import {age, candidateNote, canUse, httpUrl, nextPickText} from './fields'
 
 function ValueView({field, value}: { field: TitleField, value: FieldValue | null }) {
   if (!value) return <span className="text-weeb-fg-muted">—</span>
   if (field.type === 'image') {
+    const url = httpUrl(value.value)
+    if (!url) return <span className="[overflow-wrap:anywhere] text-xs">{String(value.value ?? '')}</span>
     return (
       <span className="flex items-center gap-2 min-w-0">
-        <img src={String(value.value)} alt="" className="fs-thumb" loading="lazy"/>
-        <a href={String(value.value)} target="_blank" rel="noreferrer" className="link link--quiet truncate text-xs">
+        <img src={url} alt="" className="fs-thumb" loading="lazy"/>
+        <a href={url} target="_blank" rel="noreferrer" className="link link--quiet truncate text-xs">
           {value.width ? `${value.width}px` : 'view full size'}
         </a>
       </span>
@@ -174,8 +176,8 @@ export default function FieldsAndSources({kind, id}: Props) {
             {view.data.sources.map((s) => (
               <span key={`${s.source}-${s.sourceId}`} className="fs-src">
                 <span className="font-semibold text-weeb-fg">{s.label}</span>
-                {s.url
-                  ? <a href={s.url} target="_blank" rel="noreferrer" className="link num">{s.sourceId}</a>
+                {httpUrl(s.url)
+                  ? <a href={httpUrl(s.url)!} target="_blank" rel="noreferrer" className="link num">{s.sourceId}</a>
                   : <span className="num">{s.sourceId}</span>}
                 <span className="text-weeb-fg-muted" title={new Date(s.fetchedAt).toLocaleString()}>fetched {age(s.fetchedAt, now)}</span>
                 {s.stale && (

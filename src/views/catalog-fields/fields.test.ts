@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {Candidate, TitleField} from '../../services/api/catalog'
-import {age, candidateNote, canUse, nextPickText} from './fields'
+import {age, candidateNote, canUse, httpUrl, nextPickText} from './fields'
 
 const cand = (over: Partial<Candidate>): Candidate => ({
   source: 'anilist', label: 'AniList', rank: 1, listed: true, stale: false, hasRecord: true,
@@ -49,5 +49,21 @@ describe('notes', () => {
     expect(nextPickText(field({nextPick: ''}))).toMatch(/No source/)
     expect(nextPickText(field({candidates: [cand({matchesCurrent: true})]}))).toBe("The next merge keeps AniList's value.")
     expect(nextPickText(field({source: 'myanimelist'}))).toBe("The next merge would take AniList's value.")
+  })
+})
+
+describe('httpUrl', () => {
+  it('passes http(s) URLs only', () => {
+    expect(httpUrl('https://s4.anilist.co/x.jpg')).toBe('https://s4.anilist.co/x.jpg')
+    expect(httpUrl(' http://cdn.myanimelist.net/a.jpg ')).toBe('http://cdn.myanimelist.net/a.jpg')
+    expect(httpUrl('javascript:alert(1)')).toBeNull()
+    expect(httpUrl('JaVaScRiPt:alert(1)')).toBeNull()
+    expect(httpUrl('data:image/svg+xml,<svg/>')).toBeNull()
+    expect(httpUrl('//evil.example/x.jpg')).toBeNull()
+    expect(httpUrl('/relative/x.jpg')).toBeNull()
+    expect(httpUrl('not a url')).toBeNull()
+    expect(httpUrl('')).toBeNull()
+    expect(httpUrl(undefined)).toBeNull()
+    expect(httpUrl(42)).toBeNull()
   })
 })

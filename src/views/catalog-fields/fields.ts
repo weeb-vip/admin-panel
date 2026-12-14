@@ -44,3 +44,18 @@ export function nextPickText(f: TitleField): string {
 // Short display of a value for the table: long text is clamped by CSS, so
 // this only trims whitespace.
 export const shortValue = (f: TitleField): string => (f.current?.display ?? '').trim()
+
+// v as an absolute http(s) URL, or null: values and record URLs come from
+// scraped data, so anything else (javascript:, data:, relative) is shown as
+// text, never linked or loaded.
+export function httpUrl(v: unknown): string | null {
+  if (typeof v !== 'string') return null
+  const s = v.trim()
+  if (!/^https?:\/\//i.test(s)) return null
+  try {
+    const u = new URL(s)
+    return u.protocol === 'http:' || u.protocol === 'https:' ? s : null
+  } catch {
+    return null
+  }
+}
