@@ -3,13 +3,23 @@ import {RunSummary, SeriesPoint} from '../../../services/api/scrapes'
 import {clock, n} from './format'
 
 const H = 180
-const LEFT = 44
+// The axis labels are 11px figures: "12,500" measures 45px, so allow 8px a
+// character, and 8px between a label and the plot.
+const CHAR_W = 8
+const GAP = 8
 
-function niceMax(v: number): number {
+export function niceMax(v: number): number {
   if (v <= 4) return 4
   const p = Math.pow(10, Math.floor(Math.log10(v)))
   for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p
   return 10 * p
+}
+
+// axisWidth is the room the y-axis labels need left of the plot: as wide as
+// the widest label ("10,000" needs more than "40"), so none is cut off.
+export function axisWidth(max: number): number {
+  const widest = Math.max(...[0, 0.25, 0.5, 0.75, 1].map((f) => n(Math.round(max * f)).length))
+  return Math.max(28, Math.ceil(widest * CHAR_W) + GAP + 2)
 }
 
 function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
@@ -34,27 +44,29 @@ export default function ProgressChart({summary, caption}: { summary: RunSummary,
   const [ref, width] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
   const pts: SeriesPoint[] = summary.series
-  const plotW = Math.max(0, width - LEFT)
 
   const geo = useMemo(() => {
-    if (pts.length < 2 || plotW <= 0) return null
+    if (pts.length < 2) return null
+    const max = niceMax(Math.max(...pts.map((p) => p.known)))
+    const left = axisWidth(max)
+    const plotW = Math.max(0, width - left)
+    if (plotW <= 0) return null
     const t0 = new Date(pts[0].t).getTime()
     const t1 = new Date(pts[pts.length - 1].t).getTime()
     const span = Math.max(t1 - t0, 1)
-    const max = niceMax(Math.max(...pts.map((p) => p.known)))
-    const x = (p: SeriesPoint) => LEFT + ((new Date(p.t).getTime() - t0) / span) * plotW
+    const x = (p: SeriesPoint) => left + ((new Date(p.t).getTime() - t0) / span) * plotW
     const y = (v: number) => H - (v / max) * (H - 8)
     const line = (f: (p: SeriesPoint) => number) => pts.map((p) => `${x(p).toFixed(1)},${y(f(p)).toFixed(1)}`).join(' ')
     // Known is a step: it jumps when pages are queued, so draw it as one.
     const known = pts.map((p, i) => (i === 0 ? '' : `${x(p).toFixed(1)},${y(pts[i - 1].known).toFixed(1)} `) + `${x(p).toFixed(1)},${y(p.known).toFixed(1)}`).join(' ')
-    const area = (f: (p: SeriesPoint) => number) => `${LEFT},${H} ${line(f)} ${x(pts[pts.length - 1]).toFixed(1)},${H}`
+    const area = (f: (p: SeriesPoint) => number) => `${left},${H} ${line(f)} ${x(pts[pts.length - 1]).toFixed(1)},${H}`
     const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => ({v: max * f, y: y(max * f)}))
     const ticks = Array.from({length: 5}, (_, i) => {
       const t = t0 + (span * i) / 4
-      return {x: LEFT + (plotW * i) / 4, label: clock(new Date(t).toISOString()).slice(0, 5)}
+      return {x: left + (plotW * i) / 4, label: clock(new Date(t).toISOString()).slice(0, 5)}
     })
-    return {x, y, known, finished: line((p) => p.finished), finArea: area((p) => p.finished), failArea: area((p) => p.failed), grid, ticks}
-  }, [pts, plotW])
+    return {left, x, y, known, finished: line((p) => p.finished), finArea: area((p) => p.finished), failArea: area((p) => p.failed), grid, ticks}
+  }, [pts, width])
 
   const last = pts[pts.length - 1]
   const onMove = (e: React.MouseEvent) => {
@@ -90,8 +102,8 @@ export default function ProgressChart({summary, caption}: { summary: RunSummary,
               </defs>
               {geo.grid.map((g) => (
                 <g key={g.v}>
-                  <line x1={LEFT} x2={width} y1={g.y} y2={g.y} stroke="var(--weeb-border)" strokeWidth="1"/>
-                  <text x={LEFT - 8} y={g.y + 4} textAnchor="end" className="num" fontSize="11" fill="var(--weeb-fg-muted)">{n(Math.round(g.v))}</text>
+                  <line x1={geo.left} x2={width} y1={g.y} y2={g.y} stroke="var(--weeb-border)" strokeWidth="1"/>
+                  <text x={geo.left - GAP} y={g.y + 4} textAnchor="end" className="num" fontSize="11" fill="var(--weeb-fg-muted)">{n(Math.round(g.v))}</text>
                 </g>
               ))}
               {geo.ticks.map((t, i) => (

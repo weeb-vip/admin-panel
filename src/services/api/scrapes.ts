@@ -137,6 +137,11 @@ export interface RunSummary {
   // it can still grow, so it is a floor.
   expected?: number
   expectedMore?: boolean
+  // The scraper's passes (processes) in the run that sent their start and
+  // their summary: the AniList CronJob syncs anime, then manga, in one run.
+  // Absent from an older API.
+  passesStarted?: number
+  passesEnded?: number
 }
 
 export interface Below {

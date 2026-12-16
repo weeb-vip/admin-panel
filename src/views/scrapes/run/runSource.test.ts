@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {KindCounts, RunSummary, ScrapeSource} from '../../../services/api/scrapes'
-import {expectedEta, expectedTotal, sourceOfRun} from './runSource'
+import {etaStat, expectedEta, expectedTotal, passesText, sourceOfRun} from './runSource'
 import registry from '../fixtures/sources.json'
 
 const src = (id: string, runKinds: string[], itemKinds: string[], runCaption?: string) =>
@@ -89,5 +89,45 @@ describe('captions from the registry', () => {
     const tvdb = sourceOfRun('tvdb', [], all)
     expect(tvdb?.id).toBe('tvdb')
     expect(tvdb?.chartCaption).toBeUndefined()
+  })
+})
+
+// The live AniList run as an older API reports it: the anime pass's summary
+// ended it while the manga pass runs.
+const confused = (over: Partial<RunSummary> = {}) => summary({
+  live: false, throughputPerMin: 548507,
+  eta: {state: 'finished', growing: false, note: 'took 0s'},
+  passesStarted: 2, passesEnded: 1, ...over,
+})
+
+describe('a running run is never finished', () => {
+  it('shows the time left as unknown while the Job runs', () => {
+    expect(etaStat(confused(), true)).toEqual({text: '—', note: 'time left unknown · the run is still going'})
+  })
+
+  it('says Finished once the Job has', () => {
+    expect(etaStat(confused(), false)).toEqual({text: 'Finished', note: 'took 0s'})
+  })
+
+  it('reads the other states as before', () => {
+    expect(etaStat(summary({eta: {state: 'estimate', seconds: 600, growing: false, note: 'list stable'}})).text).toBe('~10 min')
+    expect(etaStat(summary({eta: {state: 'estimate', seconds: 20, growing: false, note: ''}})).text).toBe('Under a minute')
+    expect(etaStat(summary({eta: {state: 'estimate', seconds: 3 * 3600, growing: false, note: ''}})).text).toBe('~3 h')
+    expect(etaStat(summary({})).text).toBe('Not yet')
+    expect(etaStat(summary({eta: {state: 'unknown', growing: false, note: 'no items finished yet'}}))).toEqual({text: '—', note: 'no items finished yet'})
+  })
+
+  it('still estimates from the expected size while the Job runs', () => {
+    expect(expectedEta(confused({expected: 4400, throughputPerMin: 120}), true)?.text).toBe('~30 min')
+    expect(expectedEta(confused({expected: 4400, throughputPerMin: 120}), false)).toBeUndefined()
+  })
+})
+
+describe('passesText', () => {
+  it('names the pass while running, counts them after', () => {
+    expect(passesText(confused(), true)).toBe('pass 2')
+    expect(passesText(confused(), false)).toBe('2 passes')
+    expect(passesText(summary({passesStarted: 1}), true)).toBeUndefined()
+    expect(passesText(summary({}), true)).toBeUndefined()
   })
 })

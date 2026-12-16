@@ -15,7 +15,7 @@ import RunLog from './RunLog'
 import NoItemsNote from './NoItemsNote'
 import RetryDialog from './RetryDialog'
 import {useRunStream} from './useRunStream'
-import {sourceOfRun} from './runSource'
+import {passesText, sourceOfRun} from './runSource'
 import {clock, duration, itemTitle, n, runStatusText} from './format'
 
 function CancelButton({name, size = 'sm'}: { name: string, size?: 'xs' | 'sm' }) {
@@ -105,6 +105,7 @@ export default function RunPage() {
             <span>
               Started <span className="num">{clock(r.createdAt)}</span> by {r.scheduled ? 'the schedule' : r.triggeredBy || 'someone'}
               {' · '}{active ? `running ${took}` : `took ${took}`}
+              {s && passesText(s, active) && <span title="The scraper ran more than once in this run (e.g. anime, then manga)"> · {passesText(s, active)}</span>}
             </span>
             {r.pod && <span className="num !text-[12px] text-weeb-fg-muted break-all">pod {r.pod}</span>}
             {s && s.workers > 0 && <span>{s.workers} {s.workers === 1 ? 'worker' : 'workers'}</span>}
@@ -134,7 +135,7 @@ export default function RunPage() {
 
       {s && s.hasEvents && (
         <>
-          <StatStrip summary={s} caption={source?.runCaption}/>
+          <StatStrip summary={s} caption={source?.runCaption} running={active}/>
           <ProgressChart summary={s} caption={source?.chartCaption}/>
           <WorkTree name={r.name} counts={s.counts} active={active} live={stream.live} lines={stream.lines}
                     selected={selected?.from === 'tree' ? selected.id : null}
