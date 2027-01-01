@@ -21,6 +21,11 @@ import PageHeader from '../../components/PageHeader';
 import Chip, { ChipTone } from '../../components/Chip';
 import SectionHeader from '../../components/SectionHeader';
 
+/** An anime's display title, English first; '' when it has none. */
+function titleOf(anime: any): string {
+  return anime?.titleEn || anime?.titleJp || '';
+}
+
 interface LinkingResult {
   animeId: string;
   animeTitle: string;
@@ -351,7 +356,7 @@ function SeasonalLinking() {
             // Anime is already linked
             initialResults[anime.id] = {
               animeId: anime.id,
-              animeTitle: anime.titleEn || anime.titleJp || '',
+              animeTitle: titleOf(anime),
               status: 'already_linked',
               tvdbId: existingLink.thetvdbID,
               season: existingLink.season,
@@ -361,7 +366,7 @@ function SeasonalLinking() {
             // Anime is not linked yet
             initialResults[anime.id] = {
               animeId: anime.id,
-              animeTitle: anime.titleEn || anime.titleJp || '',
+              animeTitle: titleOf(anime),
               status: 'pending',
             };
           }
@@ -376,7 +381,11 @@ function SeasonalLinking() {
     setCurrentProcessingId(anime.id);
     setLinkingResults(prev => ({
       ...prev,
-      [anime.id]: { ...prev[anime.id], status: 'linking' }
+      // The title is set here too, not only by the initial-results effect:
+      // that effect waits for the saved links, and when they are slow or fail
+      // a result without animeTitle reached saveLink, which sent no name and
+      // the API (name: String!) refused it.
+      [anime.id]: { ...prev[anime.id], animeId: anime.id, animeTitle: titleOf(anime), status: 'linking' }
     }));
 
     try {
@@ -574,13 +583,17 @@ function SeasonalLinking() {
     stopAutoLinking.current = false;
   };
 
+  // The name saveLink requires: the result's title, else the anime's own.
+  const nameFor = (animeId: string, result: LinkingResult): string =>
+    result.animeTitle || titleOf(animeData?.animeBySeasons?.find((a: any) => a?.id === animeId)) || animeId;
+
   // Save a link
   const saveLink = async (animeId: string) => {
     const result = linkingResults[animeId];
     if (!result || !result.tvdbId || !result.season) return;
 
     try {
-      await mutateSaveLink(animeId, result.tvdbId, result.season, result.animeTitle).queryFn();
+      await mutateSaveLink(animeId, result.tvdbId, result.season, nameFor(animeId, result)).queryFn();
       setLinkingResults(prev => ({
         ...prev,
         [animeId]: {
@@ -612,7 +625,7 @@ function SeasonalLinking() {
       if (!result.tvdbId || !result.season) continue;
 
       try {
-        await mutateSaveLink(animeId, result.tvdbId, result.season, result.animeTitle).queryFn();
+        await mutateSaveLink(animeId, result.tvdbId, result.season, nameFor(animeId, result)).queryFn();
         setLinkingResults(prev => ({
           ...prev,
           [animeId]: {
@@ -699,7 +712,7 @@ function SeasonalLinking() {
         manualSearchAnime.id,
         selectedTVDBForManual.id,
         selectedSeasonForManual,
-        manualSearchAnime.titleEn || manualSearchAnime.titleJp
+        titleOf(manualSearchAnime) || manualSearchAnime.id
       ).queryFn();
 
       setLinkingResults(prev => ({
